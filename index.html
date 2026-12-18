@@ -1,24 +1,56 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lineer cebir, görerek</title>
+<title>Linear algebra, seen</title>
+<meta name="claude:search" content="Home page of an interactive linear algebra site. Dark cards link to visual pages on topics such as QR factorization and complex matrices, each card glowing in its topic's colors.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 0 auto; padding: 32px 20px; line-height: 1.7; color: #222; background: #fafaf8; }
-  h1 { font-size: 28px; font-weight: 600; margin-bottom: 4px; }
-  .sub { color: #666; margin-top: 0; }
-  ul { list-style: none; padding: 0; }
-  li { border: 1px solid #ddd; border-radius: 10px; padding: 14px 16px; margin: 12px 0; background: #fff; }
-  .soon { color: #999; font-size: 14px; }
+  :root{color-scheme:dark;--bg:#120f24;--card:#1c1836;--line:#2e2850;--ink:#ecebf5;--muted:#a9a3c9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:40px 20px 60px}
+  h1{font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:2.4rem;line-height:1.1;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 28px}
+  .cards{display:grid;gap:18px}
+  .card{display:block;position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;color:inherit;text-decoration:none;overflow:hidden;transition:transform .15s,border-color .15s}
+  .card h2{font-family:Montserrat,Inter,sans-serif;font-size:1.25rem;margin:0 0 4px;position:relative}
+  .card p{margin:0;color:var(--muted);position:relative}
+  .card .tag{display:inline-block;margin-top:10px;font-size:.85rem;font-weight:600;position:relative}
+  a.card:hover,a.card:focus-visible{transform:translateY(-2px)}
+  a.card:focus-visible{outline:2px solid #5eead4;outline-offset:3px}
+  /* QR: sunset glow (orange, pink, purple) */
+  .qr{border-color:#5a2f5a;box-shadow:0 0 28px rgba(255,111,174,.22),0 0 60px rgba(255,179,107,.10)}
+  .qr::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 120% at 85% 110%,rgba(255,150,70,.30),rgba(255,95,165,.20) 40%,rgba(150,100,240,.12) 65%,transparent 85%)}
+  .qr .tag{color:#ffb36b}
+  /* Complex: charcoal with burnt orange and coral */
+  .cx{background:#26272b;border-color:#6a3a2a;box-shadow:0 0 28px rgba(226,85,63,.20),0 0 60px rgba(224,122,58,.10)}
+  .cx::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 120% at 85% 110%,rgba(224,122,58,.30),rgba(226,85,63,.16) 45%,transparent 80%)}
+  .cx .tag{color:#e07a3a}
+  .soon{opacity:.6}
+  .soon .tag{color:var(--muted)}
+  footer{color:var(--muted);font-size:.85rem;margin-top:40px}
 </style>
 </head>
 <body>
-  <h1>Lineer cebir, görerek</h1>
-  <p class="sub">Essence of Linear Algebra'nın değinmediği konular için interaktif görsel sayfalar.</p>
-  <ul>
-    <li><strong>QR decomposition</strong><br><span class="soon">Yakında: R matrisi aslında ne?</span></li>
-    <li><strong>Complex matrices</strong><br><span class="soon">Yakında: 4 boyutu saat ibreleriyle görmek</span></li>
-  </ul>
+<main>
+  <h1>Linear algebra, seen</h1>
+  <p class="sub">Interactive visual pages for topics that Essence of Linear Algebra doesn't cover.</p>
+  <div class="cards">
+    <a class="card qr" href="qr.html">
+      <h2>QR factorization</h2>
+      <p>What is R, really? Every number in it is a shadow.</p>
+      <span class="tag">Open →</span>
+    </a>
+    <a class="card cx" href="complex.html">
+      <h2>Complex matrices</h2>
+      <p>From symmetric to Hermitian, from orthogonal to unitary. Seeing 4 dimensions with clock hands.</p>
+      <span class="tag">Open →</span>
+    </a>
+  </div>
+  <footer>Follows Gilbert Strang, <i>Linear Algebra and Its Applications</i>, chapters 1–6.</footer>
+</main>
 </body>
 </html>

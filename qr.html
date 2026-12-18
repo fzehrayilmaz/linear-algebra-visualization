@@ -1,33 +1,39 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QR: R aslında gölgeler</title>
-<meta name="claude:search" content="Türkçe interaktif lineer cebir sayfası: QR ayrışımı ve Gram-Schmidt. Kullanıcı a ve b vektörlerini sürükler, q eksenleri, gölgeler (dot product) ve R matrisi canlı güncellenir. Change of basis için döndürülebilir görünüm ve kendini test et soruları var.">
+<title>QR: R is made of shadows</title>
+<meta name="claude:search" content="Interactive linear algebra page on QR factorization and Gram-Schmidt. Drag vectors a and b and watch the q axes, the shadows (dot products) and the matrix R update live. Includes a rotating change-of-basis view and test-yourself questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  :root{color-scheme:light;
-    --a:#2563eb; --b:#ea580c; --q1:#16a34a; --q2:#9333ea; --B:#a855f7;
-    --ink:#1f2937; --muted:#6b7280; --bg:#fafaf9; --card:#ffffff; --line:#e5e7eb;
+  :root{color-scheme:dark;
+    --a:#ffb36b; --b:#ff6fae; --q1:#5eead4; --q2:#c4b5fd; --B:#ff6fae;
+    --ink:#ecebf5; --muted:#a9a3c9; --bg:#120f24; --card:#1c1836; --line:#2e2850; --dim:#4b4470;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px}
   main{max-width:980px;margin:0 auto;padding:16px}
-  h1{font-size:1.9rem;line-height:1.2;margin:.6em 0 .2em}
+  h1,h2,h3{font-family:Montserrat,Inter,system-ui,sans-serif;font-weight:700}
+  h1{font-size:2.1rem;line-height:1.2;margin:.6em 0 .2em}
   h2{font-size:1.35rem;margin:1.8em 0 .4em}
   .sub{color:var(--muted);margin-top:0}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
   .big-idea{border-left:5px solid var(--q1);font-size:1.08rem}
   .ca{color:var(--a);font-weight:700} .cb{color:var(--b);font-weight:700}
+  .cc{color:#ffe27a;font-weight:700} .cq3{color:#93c5fd;font-weight:700}
   .cq1{color:var(--q1);font-weight:700} .cq2{color:var(--q2);font-weight:700} .cB{color:var(--B);font-weight:700}
   .note{color:var(--muted);font-size:.92rem}
   em.term{font-style:normal;font-weight:600}
 
-  /* taslak işaretleri */
-  .draft-banner{background:#fef9c3;border:1px solid #facc15;border-radius:10px;padding:10px 14px;font-size:.9rem}
+  .home{display:inline-block;margin-top:14px;color:var(--muted);text-decoration:none;font-size:.92rem}
+  .home:hover{color:var(--ink)}
+  /* draft markers */
+  .draft-banner{background:#2e2610;color:#fde68a;border:1px solid #8a7414;border-radius:10px;padding:10px 14px;font-size:.9rem}
   .tahmin{display:inline-block;background:#facc15;color:#422006;font-size:.72rem;font-weight:700;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
 
-  /* matris ve kesir yazımı */
+  /* stacked matrices and fractions */
   .math{display:inline-flex;align-items:center;gap:.4em;flex-wrap:wrap;vertical-align:middle}
   .mat{display:inline-grid;position:relative;padding:4px 10px;column-gap:14px;row-gap:4px;align-items:center;justify-items:center;vertical-align:middle;font-variant-numeric:tabular-nums}
   .mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:2px solid var(--ink)}
@@ -37,22 +43,29 @@
   .frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
   .frac>span:last-child{padding:0 4px}
 
-  /* çizim alanı */
+  /* drawing area */
   .stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
   @media (max-width:760px){.stage{grid-template-columns:1fr}}
-  canvas{width:100%;display:block;border-radius:12px;background:#fff;border:1px solid var(--line);touch-action:none;cursor:grab}
+  canvas{width:100%;display:block;border-radius:12px;background:radial-gradient(ellipse 70% 65% at 50% 62%,rgba(255,150,70,.30),rgba(255,95,165,.20) 38%,rgba(150,100,240,.14) 64%,rgba(18,15,36,0) 100%),#15112b;border:1px solid var(--line);touch-action:none;cursor:grab}
   canvas:active{cursor:grabbing}
+  .cwrap{position:relative}
+  .miniR{display:none;position:absolute;bottom:8px;left:8px;background:rgba(28,24,54,.92);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:.95rem;font-weight:700;pointer-events:none;align-items:center;gap:6px}
+  @media (max-width:760px){.miniR{display:flex}}
+  .stagelab{font-weight:700;font-size:.95rem;margin-top:10px}
+  .dots .gap{width:10px}
+  .fly{position:fixed;z-index:50;font-weight:700;font-size:1.3rem;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 6px;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:transform .8s cubic-bezier(.4,0,.2,1)}
   .steps{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-  button{font:inherit;font-size:.95rem;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}
+  button{font:inherit;font-size:.95rem;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
   button:disabled{opacity:.4;cursor:default}
-  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+  button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--q1);outline-offset:2px}
   .dots{display:flex;gap:6px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--dim)}
   .dot.on{background:var(--ink)}
   .steptext{min-height:4.2em;margin-top:8px}
-  .warn{background:#fee2e2;border:1px solid #fca5a5;border-radius:10px;padding:8px 12px;font-size:.92rem;margin-top:8px;display:none}
+  .warn{background:#3b1428;border:1px solid #8b2c5a;border-radius:10px;padding:8px 12px;font-size:.92rem;margin-top:8px;display:none}
 
-  /* R paneli */
+  /* R panel */
   .rpanel h3{margin:.2em 0 .5em;font-size:1.1rem}
   .Rgrid{display:inline-grid;grid-template-columns:auto auto;position:relative;padding:6px 14px;gap:8px 10px}
   .Rgrid::before,.Rgrid::after{content:"";position:absolute;top:0;bottom:0;width:9px;border:2.5px solid var(--ink)}
@@ -60,17 +73,21 @@
   .cell{min-width:92px;text-align:center;border-radius:10px;padding:6px 6px 4px;cursor:pointer;border:2px solid transparent;transition:background .15s}
   .cell .v{font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
   .cell .l{font-size:.82rem;color:var(--muted)}
-  .cell.ca .v{color:var(--a)} .cell.cb .v{color:var(--b)}
-  .cell:hover,.cell.hl{background:#f3f4f6;border-color:#d1d5db}
-  .cell.hidden .v{color:#d1d5db}
-  .cell.zero .v{color:#9ca3af}
-  .colhead{display:grid;grid-template-columns:auto auto;gap:10px;padding:0 14px;font-size:.85rem;color:var(--muted);text-align:center}
+  .cell.ca .v{color:var(--a)} .cell.cb .v{color:var(--b)} .cell.cc .v{color:#ffe27a}
+  .R3{grid-template-columns:repeat(3,auto)} .R3 .cell{min-width:74px} .R3 .cell .v{font-size:1.2rem}
+  .colhead3{text-align:center;font-size:.85rem;font-weight:700}
+  .cell:hover,.cell.hl{background:#2a2450;border-color:#3d3570}
+  .cell.hidden .v{color:var(--dim)}
+  .cell.zero .v{color:var(--muted)}
+  .colhead{display:grid;width:max-content;grid-template-columns:auto auto;gap:10px;padding:0 14px;font-size:.85rem;color:var(--muted);text-align:center}
   .colhead span{min-width:92px}
   .rlegend{font-size:.9rem;margin-top:10px}
   .rlegend div{margin:3px 0}
 
   .slider-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
   .slider-row input{flex:1;min-width:160px;accent-color:var(--q2);height:28px}
+  .langcol{display:grid;gap:12px}
+  .langcol .card{margin:0;transition:opacity .2s,border-color .2s}
   .lang{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
   @media (max-width:560px){.lang{grid-template-columns:1fr}}
   .lang .card{margin:0}
@@ -79,11 +96,12 @@
   .tri::before,.tri::after{content:"";position:absolute;top:0;bottom:0;width:9px;border:2.5px solid var(--ink)}
   .tri::before{left:0;border-right:none} .tri::after{right:0;border-left:none}
   .tri span{padding:4px 8px;border-radius:8px;text-align:center;min-width:64px}
-  .tri .z{background:#f3f4f6;color:#9ca3af;font-weight:700}
-  .tri .d{background:#dcfce7}
+  .tri .z{background:#241f44;color:var(--muted);font-weight:700}
+  .tri .d{background:rgba(94,234,212,.16)}
 
   .eq{font-size:1.05rem;overflow-x:auto;padding:6px 0}
-  details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+  .eq .math{flex-wrap:nowrap;white-space:nowrap}
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
   summary{cursor:pointer;font-weight:600}
   footer{color:var(--muted);font-size:.85rem;margin:40px 0 20px}
 </style>
@@ -91,36 +109,46 @@
 <body>
 <main>
 
-<div class="draft-banner">
-  <b>Taslak sürüm.</b> Sarı <span class="tahmin">T1</span> gibi etiketler, Claude'un tahmin ettiği tasarım kararlarını gösteriyor. Zehra onaylayınca kalkacaklar.
-</div>
-
-<h1>QR ayrışımı: R aslında gölgeler</h1>
-<p class="sub">Gram-Schmidt'ten sonra Q'yu anlamak kolay. Bu sayfa R'yi açıyor.</p>
+<a class="home" href="index.html">← All topics</a>
+<h1>QR factorization: R is made of shadows</h1>
+<p class="sub">After Gram-Schmidt, Q is easy to picture. This page is about R.</p>
 
 <div class="card big-idea">
-  <b>Tek cümlede fikir:</b> R matrisindeki her sayı, orijinal bir vektörün yeni dik eksenlerden birine düşen <em class="term">gölgesi</em>dir (projection uzunluğu). Bu gölgeyi bir <em class="term">dot product</em> ölçer: <span class="cq1">q₁</span> · <span class="cb">b</span> (b vektörünün q₁ ekseni üzerindeki gölgesinin uzunluğu).
-  <div class="note" style="margin-top:6px">Neden bu kadar basit? Çünkü q'lar <em class="term">unit vector</em> (boyu 1 olan vektör). Boyu 1 olan bir eksenle dot product almak, doğrudan o eksen üzerindeki gölgenin boyunu verir.</div>
+  <b>The idea in one sentence:</b> every number in R is the <em class="term">shadow</em> of one original vector on one of the new perpendicular axes. A <em class="term">dot product</em> measures that shadow: <span class="cq1">q₁</span> · <span class="cb">b</span> (the length of b's shadow on the q₁ axis).
+  <div class="note" style="margin-top:6px">Why so simple? The q's are <em class="term">unit vectors</em> (length 1). A dot product with a length-1 axis gives the length of the shadow on that axis directly.</div>
 </div>
 
-<!-- ================= BÖLÜM 1: adım adım ================= -->
-<h2>1. Gram-Schmidt'i adım adım izle <span class="tahmin">T2</span></h2>
-<p>Uçlarından tutup <span class="ca">a</span> ve <span class="cb">b</span> vektörlerini sürükle. Her adımda R matrisinin bir parçası doluyor. R'deki bir sayıya dokunursan, çizimde o gölge parlıyor. <span class="tahmin">T7</span></p>
+<!-- ================= SECTION 1: step by step ================= -->
+<h2>1. Watch Gram-Schmidt step by step</h2>
+<p>Drag <span class="ca">a</span> and <span class="cb">b</span> by their tips at any step. <b>Stage 1</b> builds Q. The colored bars are only tools for building it. <b>Stage 2</b> shows that those same bars are R. Tap a number in R to light up its shadow in the picture.</p>
 
 <div class="stage">
   <div>
-    <canvas id="c1" aria-label="a ve b vektörleri, q eksenleri ve gölgeler"></canvas>
+    <div class="cwrap">
+      <canvas id="c1" aria-label="vectors a and b, the q axes and the shadows"></canvas>
+      <div class="miniR" aria-hidden="true"><span class="note" id="miniLab">R =</span> <span class="mat" id="miniR" style="grid-template-columns:auto auto"></span></div>
+    </div>
+    <div class="stagelab" id="stageLab"></div>
     <div class="steps">
-      <button id="prev">◀ Geri</button>
+      <button id="prev">◀ Back</button>
       <div class="dots" id="dots"></div>
-      <button id="next" class="primary">İleri ▶</button>
+      <button id="next" class="primary">Next ▶</button>
     </div>
     <div class="steptext" id="steptext"></div>
     <div class="warn" id="warn1"></div>
   </div>
   <div class="card rpanel">
-    <h3>R matrisi</h3>
-    <div class="colhead"><span><span class="ca">a</span> sütunu</span><span><span class="cb">b</span> sütunu</span></div>
+   <div id="qBox">
+    <h3>Stage 1: building Q</h3>
+    <div class="math"><b>Q</b> = <span class="mat" id="qPanel" style="grid-template-columns:auto auto;font-size:1.2rem;font-weight:700"></span></div>
+    <div class="rlegend note">
+      <div>Column 1 is <span class="cq1">q₁</span>, column 2 is <span class="cq2">q₂</span>.</div>
+      <div>R stays hidden in this stage.</div>
+    </div>
+   </div>
+   <div id="rBox">
+    <h3>Stage 2: the matrix R</h3>
+    <div class="colhead"><span>column <span class="ca">a</span></span><span>column <span class="cb">b</span></span></div>
     <div class="Rgrid" id="Rgrid">
       <div class="cell ca" data-k="q1a"><div class="v">?</div><div class="l"><span class="cq1">q₁</span> · <span class="ca">a</span></div></div>
       <div class="cell cb" data-k="q1b"><div class="v">?</div><div class="l"><span class="cq1">q₁</span> · <span class="cb">b</span></div></div>
@@ -128,93 +156,156 @@
       <div class="cell cb" data-k="q2b"><div class="v">?</div><div class="l"><span class="cq2">q₂</span> · <span class="cb">b</span></div></div>
     </div>
     <div class="rlegend note">
-      <div>Üst satır: <span class="cq1">q₁</span> ekseni üzerindeki gölgeler.</div>
-      <div>Alt satır: <span class="cq2">q₂</span> ekseni üzerindeki gölgeler.</div>
-      <div>Her sütun: bir vektörün yeni eksenlerdeki koordinatları.</div>
+      <div>Top row: shadows on the <span class="cq1">q₁</span> axis.</div>
+      <div>Bottom row: shadows on the <span class="cq2">q₂</span> axis.</div>
+      <div>Each column: one vector's coordinates on the new axes.</div>
     </div>
+   </div>
   </div>
 </div>
 
-<!-- ================= BÖLÜM 2: change of basis ================= -->
-<h2>2. Bakış açını değiştir: A = QR bir change of basis <span class="tahmin">T3</span></h2>
-<p>Aynı <span class="ca">a</span> ve <span class="cb">b</span>, iki farklı dille anlatılabilir. Standart dilde x ve y eksenleri kullanılır. Yeni dilde <span class="cq1">q₁</span> ve <span class="cq2">q₂</span> eksenleri kullanılır. Kaydırıcıyı sağa çek: kağıdı döndürüp q eksenlerini düz koyuyoruz. O zaman gölgeler, sıradan koordinatlar gibi okunur.</p>
+<!-- ================= SECTION 2: change of basis ================= -->
+<h2>2. Change your point of view: A = QR is a change of basis</h2>
+<p>The same <span class="ca">a</span> and <span class="cb">b</span> can be described in two languages. The standard language uses the x and y axes. The new language uses the <span class="cq1">q₁</span> and <span class="cq2">q₂</span> axes. Move the slider. <b>The vectors do not move.</b> Only the grid behind them changes, from x, y to q₁, q₂. The dashed lines show how each coordinate is read on the current grid.</p>
 
 <div class="card">
-  <canvas id="c2" aria-label="q eksenlerine göre döndürülmüş görünüm"></canvas>
-  <div class="slider-row">
-    <span class="note">x, y eksenleri</span>
-    <input type="range" id="view" min="0" max="1" step="0.01" value="0" aria-label="bakış açısı">
-    <span class="note"><span class="cq1">q₁</span>, <span class="cq2">q₂</span> eksenleri</span>
+ <div class="stage">
+  <div>
+    <canvas id="c2" aria-label="a and b stay still while the grid behind them turns from x, y to q1, q2"></canvas>
+    <div class="slider-row">
+      <span class="note">x, y grid</span>
+      <input type="range" id="view" min="0" max="1" step="0.01" value="0" aria-label="grid">
+      <span class="note"><span class="cq1">q₁</span>, <span class="cq2">q₂</span> grid</span>
+    </div>
   </div>
-  <div class="lang">
-    <div class="card">
-      <b>Standart dilde</b> (x, y eksenleri)
+  <div class="langcol">
+    <div class="card" id="oldCard">
+      <b>Old coordinates</b> (x, y grid)
       <div class="math" style="margin-top:8px"><span class="ca">a</span> = <span class="mat" id="aStd"></span> &nbsp; <span class="cb">b</span> = <span class="mat" id="bStd"></span></div>
-      <div class="note" style="margin-top:6px">Bunlar <b>A</b>'nın sütunları.</div>
+      <div class="note" style="margin-top:6px">These are the columns of <b>A</b>.</div>
     </div>
-    <div class="card">
-      <b>q dilinde</b> (<span class="cq1">q₁</span>, <span class="cq2">q₂</span> eksenleri)
+    <div class="card" id="newCard">
+      <b>New coordinates</b> (<span class="cq1">q₁</span>, <span class="cq2">q₂</span> grid)
       <div class="math" style="margin-top:8px"><span class="ca">a</span> = <span class="mat" id="aQ"></span> &nbsp; <span class="cb">b</span> = <span class="mat" id="bQ"></span></div>
-      <div class="note" style="margin-top:6px">Bunlar <b>R</b>'nin sütunları.</div>
+      <div class="note" style="margin-top:6px">These are the columns of <b>R</b>.</div>
     </div>
   </div>
-  <p style="margin-bottom:0">Yani <b>R</b>, vektörlerin q dilindeki koordinatları. <b>Q</b> ise çevirmen: q dilindeki koordinatları alıp standart dile çevirir. <b>A = QR</b> cümlesi tam olarak bunu söylüyor.</p>
+ </div>
+  <p>So <b>R</b> holds the coordinates of the vectors in the q language. <b>Q</b> is the translator: it takes q coordinates and turns them back into standard coordinates. That is exactly what <b>A = QR</b> says.</p>
 </div>
 
-<!-- ================= BÖLÜM 3: neden üst üçgen ================= -->
-<h2>3. R neden upper triangular (üst üçgen)?</h2>
+<h3>Why does a dot product give a coordinate?</h3>
 <div class="card">
-  <p style="margin-top:0">Gram-Schmidt sırayla çalışır. Her vektör sadece <b>kendinden önce</b> ya da <b>kendisiyle</b> üretilen eksenleri kullanır.</p>
+  <p style="margin-top:0">Take a vector built from two axes: <span class="cb">b</span> = 1 <span class="cq1">q₁</span> + 2 <span class="cq2">q₂</span>. Its coordinates are 1 and 2. Now take the dot product with <span class="cq1">q₁</span>. The dot product splits over the sum:</p>
+  <div class="eq" id="dpEq"></div>
   <ul>
-    <li><span class="cq1">q₁</span> sadece <span class="ca">a</span>'dan yapılır. Yani <span class="ca">a</span>, <span class="cq1">q₁</span>'in tam üstünde durur.</li>
-    <li><span class="cq2">q₂</span>, <span class="ca">a</span>'ya dik olacak şekilde kurulur. Bu yüzden <span class="ca">a</span>'nın <span class="cq2">q₂</span> üzerinde hiç gölgesi yoktur: <span class="cq2">q₂</span> · <span class="ca">a</span> = 0. R'nin sol altındaki sıfır budur.</li>
-    <li>Yukarıdaki çizimde <span class="ca">a</span>'yı istediğin gibi sürükle: sol alt köşe hep 0 kalır.</li>
+    <li><span class="cq1">q₁</span> · <span class="cq2">q₂</span> = 0 when the axes are perpendicular. So the q₂ term disappears.</li>
+    <li><span class="cq1">q₁</span> · <span class="cq1">q₁</span> = 1 because q₁ has length 1. So the coefficient 1 is left alone. (If q₁ had length 2, you would get 4 × 1 instead of 1.)</li>
   </ul>
-  <p>Üç vektörde (a, b, c) de aynı şey olur. <span class="cq2">q₂</span> ve q₃ sonradan gelir ve önceki vektörlere diktir. Bu yüzden köşegenin altı hep sıfırdır: <span class="tahmin">T4</span></p>
+  <p>Both are needed. Turn the slider to lean the axes and watch what breaks.</p>
+  <canvas id="c3" aria-label="b built from two axes; the shadow of b on q1 compared with its coordinate"></canvas>
+  <div class="slider-row">
+    <span class="note">angle between <span class="cq1">q₁</span> and <span class="cq2">q₂</span>:</span>
+    <input type="range" id="ang" min="30" max="150" step="1" value="90" aria-label="angle between the axes">
+    <b id="angVal">90°</b>
+  </div>
+  <div class="steptext" id="dpVerdict"></div>
+</div>
+
+<!-- ================= SECTION 3: why upper triangular ================= -->
+<h2>3. Why is R upper triangular?</h2>
+<div class="card">
+  <p style="margin-top:0">Gram-Schmidt works in order. Each vector only uses the axes made <b>before it</b> or <b>from it</b>.</p>
+  <ul>
+    <li><span class="cq1">q₁</span> is made from <span class="ca">a</span> alone. So <span class="ca">a</span> lies right on <span class="cq1">q₁</span>.</li>
+    <li><span class="cq2">q₂</span> is built to be perpendicular to <span class="ca">a</span>. So <span class="ca">a</span> has no shadow on <span class="cq2">q₂</span>: <span class="cq2">q₂</span> · <span class="ca">a</span> = 0. That is the zero in the bottom left of R.</li>
+    <li>Drag <span class="ca">a</span> anywhere in the picture above: the bottom left stays 0.</li>
+  </ul>
+  <p>With three vectors (a, b, c) the same thing happens. <span class="cq2">q₂</span> and q₃ come later and are perpendicular to the earlier vectors. So everything below the diagonal is zero:</p>
   <div class="tri">
     <span class="d">q₁ · a</span><span>q₁ · b</span><span>q₁ · c</span>
     <span class="z">0</span><span class="d">q₂ · b</span><span>q₂ · c</span>
     <span class="z">0</span><span class="z">0</span><span class="d">q₃ · c</span>
   </div>
-  <p class="note">Gri sıfırlar: "bu vektör geldiğinde o eksen henüz yoktu, sonra da ona dik kuruldu."</p>
-  <p style="margin-bottom:0"><b>Köşegendeki sayılar</b> (yeşil) özel: her biri, o vektörün <b>yeni yöne giden dik parçasının boyu</b>. q₁ · a = ‖a‖ (a'nın boyu), q₂ · b = ‖B‖ (B: b'den q₁ gölgesi çıkarılınca kalan dik parça). Vektörler bağımsızsa hiçbiri sıfır olmaz, bu yüzden R <em class="term">invertible</em> (tersi alınabilir).</p>
+  <p class="note">Dim zeros: "this axis did not exist yet when the vector arrived, and it was later built perpendicular to it."</p>
+  <p style="margin-bottom:0"><b>The diagonal numbers</b> (highlighted) are special. Each one is the length of the vector's <b>new, perpendicular part</b>. q₁ · a = ‖a‖ (the length of a). q₂ · b = ‖B‖ (B is what is left of b after removing its q₁ shadow). If the vectors are independent, none of these is zero, so R is <em class="term">invertible</em>.</p>
 </div>
 
-<!-- ================= BÖLÜM 4: A = QR sayılarla ================= -->
-<h2>4. A = QR, canlı sayılarla</h2>
+<!-- ================= SECTION 4: A = QR with numbers ================= -->
+<h2>4. A = QR with live numbers</h2>
 <div class="card">
-  <p style="margin-top:0">Yukarıda vektörleri sürükledikçe bu satır da değişir.</p>
+  <p style="margin-top:0">This line changes as you drag the vectors above.</p>
   <div class="eq"><div class="math">
     <b>A</b> = <span class="mat" id="Amat" style="grid-template-columns:auto auto"></span>
     = <span class="mat" id="Qmat" style="grid-template-columns:auto auto"></span>
     <span class="mat" id="Rmat" style="grid-template-columns:auto auto"></span>
   </div></div>
-  <p class="note">Sırayla: <b>A</b> (sütunları <span class="ca">a</span> ve <span class="cb">b</span>), <b>Q</b> (sütunları <span class="cq1">q₁</span> ve <span class="cq2">q₂</span>), <b>R</b> (gölgeler).</p>
-  <p>Bir sütunu açarak okursak, <span class="cb">b</span> iki gölgenin toplamıdır:</p>
+  <p class="note">In order: <b>A</b> (columns <span class="ca">a</span> and <span class="cb">b</span>), <b>Q</b> (columns <span class="cq1">q₁</span> and <span class="cq2">q₂</span>), <b>R</b> (the shadows).</p>
+  <p>Read one column on its own: <span class="cb">b</span> is the sum of its two shadows.</p>
   <div class="eq"><div class="math" id="bsum"></div></div>
-  <p class="note" style="margin-bottom:0">Gram-Schmidt başlangıcı: <span class="cq1">q₁</span> = <span class="frac"><span class="ca">a</span><span>‖<span class="ca">a</span>‖</span></span> (a'yı kendi boyuna bölmek, boyunu 1 yapar) ve <span class="cq2">q₂</span> = <span class="frac"><span class="cB">B</span><span>‖<span class="cB">B</span>‖</span></span>.</p>
+  <p class="note" style="margin-bottom:0">How Gram-Schmidt starts: <span class="cq1">q₁</span> = <span class="frac"><span class="ca">a</span><span>‖<span class="ca">a</span>‖</span></span> (dividing a by its own length makes its length 1) and <span class="cq2">q₂</span> = <span class="frac"><span class="cB">B</span><span>‖<span class="cB">B</span>‖</span></span>.</p>
 </div>
 
-<!-- ================= BÖLÜM 5: kendini test et ================= -->
-<h2>5. Kendini test et <span class="tahmin">T6</span></h2>
-<p>Önce tahmin et, sonra çizimde dene, sonra cevaba bak.</p>
-<details><summary>b'yi sabit tutup a'yı döndürürsen, R'nin sol alt köşesi değişir mi?</summary>
-<p>Hayır, hep 0 kalır. <span class="cq2">q₂</span> her seferinde <span class="ca">a</span>'ya dik kurulduğu için <span class="ca">a</span>'nın <span class="cq2">q₂</span> üzerinde gölgesi olamaz.</p></details>
-<details><summary>b'yi a'ya tam dik koyarsan, q₁ · b kaç olur? R nasıl görünür?</summary>
-<p>q₁ · b = 0 olur ve R'nin köşegen dışı tamamen sıfır olur (<em class="term">diagonal matrix</em>). a ve b zaten dik olduğu için Gram-Schmidt'in çıkaracak bir gölgesi yoktur. Sadece boyları 1'e ayarlar. Köşegende ‖a‖ ve ‖b‖ kalır.</p></details>
-<details><summary>b'yi a ile aynı doğruya koyarsan ne olur?</summary>
-<p>b'nin tamamı q₁ üzerine düşer, B = 0 olur. Yeni bir yön yoktur, q₂ kurulamaz. R'nin sağ alt köşesi 0 olur ve R invertible olmaz. Bu, a ve b'nin <em class="term">independent</em> (bağımsız) olmadığı anlamına gelir.</p></details>
-<details><summary>R'nin sağ alt köşesi (q₂ · b) neden hiç negatif olmuyor?</summary>
-<p>Çünkü <span class="cq2">q₂</span>, b'nin kalan dik parçası <span class="cB">B</span>'nin yönünde seçilir. b'nin o yöndeki gölgesi tam olarak ‖B‖'dir, bir uzunluk, yani negatif olamaz. Aynı sebeple sol üst köşe de ‖a‖'dır.</p></details>
+<!-- ================= SECTION 5: 3D ================= -->
+<h2>5. Three vectors in 3D</h2>
+<p>Now <span class="ca">a</span>, <span class="cb">b</span> and <span class="cc">c</span> live in 3D. <b>Drag empty space</b> to turn the scene. <b>Drag a tip</b> to move that vector. Same two stages: first build Q, then watch the shadows become R.</p>
 
-<footer>Kaynak: Gilbert Strang, <i>Linear Algebra and Its Applications</i>, bölüm 3.4 (Gram-Schmidt ve A = QR). <span class="tahmin">T5</span> Sayılar iki ondalığa yuvarlanır.</footer>
+<div class="stage">
+  <div>
+    <div class="cwrap">
+      <canvas id="c4" aria-label="three vectors a, b, c in 3D, the q axes, the sheet spanned by a and b, and the shadows"></canvas>
+      <div class="miniR" aria-hidden="true"><span class="note" id="mini3Lab">Q =</span> <span class="mat" id="mini3" style="grid-template-columns:repeat(3,auto);font-size:.8rem;column-gap:8px"></span></div>
+    </div>
+    <div class="stagelab" id="stageLab3"></div>
+    <div class="steps">
+      <button id="prev3">◀ Back</button>
+      <div class="dots" id="dots3"></div>
+      <button id="next3" class="primary">Next ▶</button>
+    </div>
+    <div class="steptext" id="steptext3"></div>
+    <div class="warn" id="warn3"></div>
+  </div>
+  <div class="card rpanel">
+   <div id="q3Box">
+    <h3>Stage 1: building Q</h3>
+    <div class="math"><b>Q</b> = <span class="mat" id="q3Panel" style="grid-template-columns:repeat(3,auto);font-size:1.1rem;font-weight:700"></span></div>
+    <div class="rlegend note">
+      <div>Columns: <span class="cq1">q₁</span>, <span class="cq2">q₂</span>, <span class="cq3">q₃</span>.</div>
+      <div>R stays hidden in this stage.</div>
+    </div>
+   </div>
+   <div id="r3Box">
+    <h3>Stage 2: the matrix R</h3>
+    <div class="Rgrid R3" id="R3grid"></div>
+    <div class="rlegend note">
+      <div>Row 1: shadows on <span class="cq1">q₁</span>. Row 2: on <span class="cq2">q₂</span>. Row 3: on <span class="cq3">q₃</span>.</div>
+      <div>Columns: <span class="ca">a</span>, <span class="cb">b</span>, <span class="cc">c</span>.</div>
+    </div>
+   </div>
+  </div>
+</div>
+
+<!-- ================= SECTION 6: test yourself ================= -->
+<h2>6. Test yourself</h2>
+<p>Guess first, try it in the picture, then open the answer.</p>
+<details><summary>If you keep b fixed and turn a, does the bottom left of R change?</summary>
+<p>No, it stays 0. <span class="cq2">q₂</span> is always built perpendicular to <span class="ca">a</span>, so <span class="ca">a</span> can never cast a shadow on <span class="cq2">q₂</span>.</p></details>
+<details><summary>If b is exactly perpendicular to a, what is q₁ · b? What does R look like?</summary>
+<p>q₁ · b = 0, and everything off the diagonal is zero (a <em class="term">diagonal matrix</em>). a and b are already perpendicular, so Gram-Schmidt has no shadow to remove. It only scales them to length 1. The diagonal keeps ‖a‖ and ‖b‖.</p></details>
+<details><summary>What happens if b lies on the same line as a?</summary>
+<p>All of b falls on q₁, so B = 0. There is no new direction and q₂ cannot be built. The bottom right of R becomes 0 and R is not invertible. It means a and b are not <em class="term">independent</em>.</p></details>
+<details><summary>Why is the bottom right of R (q₂ · b) never negative?</summary>
+<p>Because <span class="cq2">q₂</span> points along <span class="cB">B</span>, the leftover perpendicular part of b. b's shadow in that direction is exactly ‖B‖, a length, so it cannot be negative. For the same reason the top left is ‖a‖.</p></details>
+
+<footer>Source: Gilbert Strang, <i>Linear Algebra and Its Applications</i>, section 3.4 (Gram-Schmidt and A = QR). Numbers are rounded to two decimals.</footer>
 </main>
+
 
 <script>
 (function(){
-  const COL = {a:'#2563eb', b:'#ea580c', q1:'#16a34a', q2:'#9333ea', B:'#a855f7', grid:'#eef0f3', axis:'#cbd5e1', qgrid:'#efe7fb'};
-  const state = { a:{x:3, y:1}, b:{x:1.2, y:2.6}, step:1, view:0, hl:null };
-  const MAXSTEP = 5;
+  const COL = {a:'#ffb36b', b:'#ff6fae', q1:'#5eead4', q2:'#c4b5fd', B:'#ff6fae', grid:'rgba(236,235,245,.07)', axis:'rgba(236,235,245,.28)', dim:'#4b4470', card:'#1c1836', ink:'#ecebf5'};
+  const state = { a:{x:1.7, y:2.5}, b:{x:-1.3, y:2.3}, step:1, view:0, hl:null, flying:null, ang:90 };
+  const MAXSTEP = 9, STAGE2 = 6;
 
   const dot=(u,v)=>u.x*v.x+u.y*v.y, len=v=>Math.hypot(v.x,v.y);
   const sc=(v,k)=>({x:v.x*k,y:v.y*k}), sub=(u,v)=>({x:u.x-v.x,y:u.y-v.y});
@@ -231,7 +322,7 @@
     return {q1,q2,P,B,nB,degenerate, r11:dot(q1,a), r12, r21:dot(q2,a), r22:dot(q2,b)};
   }
 
-  // ---------- çizim sahnesi ----------
+  // ---------- drawing scene ----------
   function Scene(canvas, opts){
     this.c=canvas; this.ctx=canvas.getContext('2d'); this.opts=opts; this.drag=null;
     this.resize();
@@ -247,15 +338,7 @@
     this.ctx.setTransform(dpr,0,0,dpr,0,0);
     this.w=w; this.h=h; this.s=Math.min(w/9.4, h/7.2);
   };
-  Scene.prototype.M=function(g){
-    // görünüm dönüşümü: t=0 standart, t=1 q eksenleri düz
-    const t=this.opts.view?state.view:0;
-    if(t===0) return [1,0,0,1];
-    const ang=-Math.atan2(g.q1.y,g.q1.x)*t, c=Math.cos(ang), s=Math.sin(ang);
-    const det=g.q1.x*g.q2.y-g.q1.y*g.q2.x;
-    const fy = det>=0 ? 1 : Math.cos(Math.PI*t); // q₂ saat yönündeyse sonunda ayna
-    return [c, -s, fy*s, fy*c];
-  };
+  Scene.prototype.M=function(){ return [1,0,0,1]; };
   Scene.prototype.toS=function(p){
     const m=this.m; const x=m[0]*p.x+m[1]*p.y, y=m[2]*p.x+m[3]*p.y;
     return {x:this.w/2+x*this.s, y:this.h/2-y*this.s};
@@ -268,6 +351,7 @@
   };
   Scene.prototype.pos=function(e){const r=this.c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
   Scene.prototype.down=function(e){
+    if(this.opts.nodrag) return;
     const p=this.pos(e); let best=null, bd=e.pointerType==='touch'?36:24;
     for(const k of ['a','b']){const s=this.toS(state[k]); const d=Math.hypot(s.x-p.x,s.y-p.y); if(d<bd){bd=d;best=k;}}
     if(best){this.drag=best; this.c.setPointerCapture(e.pointerId); e.preventDefault();}
@@ -284,7 +368,8 @@
 
   Scene.prototype.line=function(p,q,color,width,dash){
     const c=this.ctx, A=this.toS(p), B=this.toS(q);
-    c.save(); c.strokeStyle=color; c.lineWidth=width||1; c.setLineDash(dash||[]);
+    if(this.ga===0) return;
+    c.save(); c.globalAlpha=this.ga??1; c.strokeStyle=color; c.lineWidth=width||1; c.setLineDash(dash||[]);
     c.beginPath(); c.moveTo(A.x,A.y); c.lineTo(B.x,B.y); c.stroke(); c.restore();
   };
   Scene.prototype.arrow=function(from,to,color,width,label,opts){
@@ -292,100 +377,143 @@
     const c=this.ctx, A=this.toS(from), B=this.toS(to);
     const dx=B.x-A.x, dy=B.y-A.y, L=Math.hypot(dx,dy); if(L<2) return;
     const ux=dx/L, uy=dy/L, hs=Math.min(14,L*0.45);
-    c.save(); c.globalAlpha=opts.alpha||1; c.strokeStyle=color; c.fillStyle=color; c.lineWidth=width; c.setLineDash(opts.dash||[]);
+    if(this.ga===0) return;
+    c.save(); c.globalAlpha=(opts.alpha||1)*(this.ga??1); c.strokeStyle=color; c.fillStyle=color; c.lineWidth=width; c.setLineDash(opts.dash||[]);
+    if(opts.glow){c.shadowColor=color; c.shadowBlur=opts.glow;}
     c.beginPath(); c.moveTo(A.x,A.y); c.lineTo(B.x-ux*hs*0.8,B.y-uy*hs*0.8); c.stroke(); c.setLineDash([]);
     c.beginPath(); c.moveTo(B.x,B.y); c.lineTo(B.x-ux*hs-uy*hs*0.45,B.y-uy*hs+ux*hs*0.45); c.lineTo(B.x-ux*hs+uy*hs*0.45,B.y-uy*hs-ux*hs*0.45); c.closePath(); c.fill();
-    if(label){c.font='bold 17px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.shadowBlur=0;
+    if(label){c.font='bold 17px Inter,system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
       const off=opts.labelOff||16; c.fillText(label,B.x+ux*off-uy*(opts.side||0),B.y+uy*off+ux*(opts.side||0));}
     c.restore();
   };
-  // gölge çubuğu: eksen yönü u boyunca 0'dan r'ye, ekranda yana kaydırılmış
-  Scene.prototype.bar=function(u,r,color,side,hl){
+  // shadow bar: from 0 to r along axis u, nudged sideways on screen
+  Scene.prototype.bar=function(u,r,color,side,hl,key){
     const c=this.ctx, O=this.toS({x:0,y:0}), E=this.toS(sc(u,r));
     const dx=E.x-O.x, dy=E.y-O.y, L=Math.hypot(dx,dy);
     const U=this.toS(u); const ux=(U.x-O.x), uy=(U.y-O.y), UL=Math.hypot(ux,uy)||1;
     const nx=-uy/UL*side*10, ny=ux/UL*side*10;
     c.save(); c.strokeStyle=color; c.lineCap='round';
+    if(this.ga===0) return;
     c.globalAlpha=hl?0.95:0.55; c.lineWidth=hl?10:6;
     if(L>1){c.beginPath(); c.moveTo(O.x+nx,O.y+ny); c.lineTo(E.x+nx,E.y+ny); c.stroke();}
-    c.globalAlpha=1; c.fillStyle=color; c.font=(hl?'bold 16px':'bold 14px')+' system-ui,sans-serif';
+    c.globalAlpha=1; c.fillStyle=color; c.font=(hl?'bold 16px':'bold 14px')+' Inter,system-ui,sans-serif';
     c.textAlign='center'; c.textBaseline='middle';
     const mx=(O.x+E.x)/2+nx*2.4, my=(O.y+E.y)/2+ny*2.4;
-    c.fillText(fmt(r),mx,my);
+    c.fillText(fmt(r),mx,my); if(key) this.labels[key]={x:mx,y:my};
     c.restore();
   };
   Scene.prototype.grid=function(g){
     const c=this.ctx;
-    // standart ızgara
+    // standard grid
     for(let i=-8;i<=8;i++){
       this.line({x:i,y:-8},{x:i,y:8},i===0?COL.axis:COL.grid,i===0?1.5:1);
       this.line({x:-8,y:i},{x:8,y:i},i===0?COL.axis:COL.grid,i===0?1.5:1);
     }
   };
-  Scene.prototype.qgrid=function(g,alpha){
-    for(let i=-8;i<=8;i++){
-      const a1=sc(g.q1,i), a2=sc(g.q2,i);
-      this.line({x:a1.x-8*g.q2.x,y:a1.y-8*g.q2.y},{x:a1.x+8*g.q2.x,y:a1.y+8*g.q2.y},'rgba(147,51,234,'+alpha+')',1);
-      this.line({x:a2.x-8*g.q1.x,y:a2.y-8*g.q1.y},{x:a2.x+8*g.q1.x,y:a2.y+8*g.q1.y},'rgba(22,163,74,'+alpha+')',1);
+  // grid morph: basis turns from (x, y) to (q1, q2); vectors stay still
+  Scene.prototype.stillLabel=function(){
+    if(state.view<=0) return;
+    const c=this.ctx; c.save(); c.font='600 14px Inter,system-ui,sans-serif'; c.textAlign='left'; c.textBaseline='top';
+    const txt='The vectors did not move', w=c.measureText(txt).width;
+    c.fillStyle='rgba(28,24,54,.9)'; c.fillRect(10,10,w+20,28); c.fillStyle=COL.ink; c.fillText(txt,20,16); c.restore();
+  };
+  Scene.prototype.drawView=function(g){
+    const c=this.ctx, t=state.view, O={x:0,y:0};
+    const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+    const th1=wrap(Math.atan2(g.q1.y,g.q1.x)), flip=(g.q1.x*g.q2.y-g.q1.y*g.q2.x)<0;
+    const rot=(v,th)=>({x:v.x*Math.cos(th)-v.y*Math.sin(th), y:v.x*Math.sin(th)+v.y*Math.cos(th)});
+    // both axes turn together; if q2 is on the clockwise side of q1, the y axis also flips over
+    const e1=rot({x:1,y:0},th1*t), e2=rot({x:0,y:flip?Math.cos(Math.PI*t):1},th1*t);
+    const mix=(c0,c1)=>{const h=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16)); const A=h(c0),B=h(c1); return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';};
+    const c1=mix('#a9a3c9',COL.q1), c2=mix('#a9a3c9',COL.q2);
+    c.save(); c.globalAlpha=0.28;
+    for(let i=-9;i<=9;i++){ if(!i) continue;
+      this.line(sc(e2,i),{x:e2.x*i+e1.x*9,y:e2.y*i+e1.y*9},c1,1); this.line(sc(e2,i),{x:e2.x*i-e1.x*9,y:e2.y*i-e1.y*9},c1,1);
+      this.line(sc(e1,i),{x:e1.x*i+e2.x*9,y:e1.y*i+e2.y*9},c2,1); this.line(sc(e1,i),{x:e1.x*i-e2.x*9,y:e1.y*i-e2.y*9},c2,1);
     }
+    c.restore();
+    this.line(sc(e1,-9),sc(e1,9),c1,1.8); this.line(sc(e2,-9),sc(e2,9),c2,1.8);
+    // coordinates on the current grid: solve v = u e1 + w e2
+    const det=e1.x*e2.y-e1.y*e2.x;
+    if(Math.abs(det)<0.2){ this.arrow(O,state.a,COL.a,3.5,'a',{glow:22}); this.arrow(O,state.b,COL.b,3.5,'b',{glow:22}); this.stillLabel(); this.line(sc(e1,-9),sc(e1,9),c1,1.8); return; }
+    const coord=v=>({u:(v.x*e2.y-v.y*e2.x)/det, w:(e1.x*v.y-e1.y*v.x)/det});
+    for(const [k,col] of [['a',COL.a],['b',COL.b]]){
+      const v=state[k], cc=coord(v);
+      this.line(v,sc(e1,cc.u),col,1.4,[4,4]); this.line(v,sc(e2,cc.w),col,1.4,[4,4]);
+      for(const P of [sc(e1,cc.u),sc(e2,cc.w)]){const S=this.toS(P); c.save(); c.fillStyle=col; c.beginPath(); c.arc(S.x,S.y,4,0,Math.PI*2); c.fill(); c.restore();}
+    }
+    const L1=t<0.5?'x':'q₁', L2=t<0.5?'y':'q₂';
+    this.arrow(O,e1,c1,4,L1,{labelOff:4,side:16}); this.arrow(O,e2,c2,4,L2,{labelOff:14,side:-14});
+    this.arrow(O,state.a,COL.a,3.5,'a',{glow:22}); this.arrow(O,state.b,COL.b,3.5,'b',{glow:22});
+    this.stillLabel();
+    for(const k of ['a','b']){const S=this.toS(state[k]); c.save(); c.fillStyle=COL.card; c.strokeStyle=COL[k]; c.lineWidth=2.5; c.beginPath(); c.arc(S.x,S.y,7,0,Math.PI*2); c.fill(); c.stroke(); c.restore();}
   };
   Scene.prototype.draw=function(){
-    const g=gs(); this.m=this.M(g);
+    const g=gs(); this.m=this.M(g); this.labels={};
     const c=this.ctx; c.clearRect(0,0,this.w,this.h);
-    const step=this.opts.view?MAXSTEP:state.step, hl=this.opts.view?null:state.hl;
+    const step=this.opts.view?MAXSTEP:state.step, hl=this.opts.view?null:(state.hl||STEPKEY[step]||null);
     const a=state.a, b=state.b, O={x:0,y:0};
+    if(this.opts.view){ this.drawView(g); return; }
     this.grid(g);
-    if(this.opts.view) this.qgrid(g,0.12+0.2*state.view);
 
-    if(step>=2){ // q1 ekseni
-      this.line(sc(g.q1,-9),sc(g.q1,9),COL.q1,1.2,[6,6]);
-    }
-    if(step>=5 && !g.degenerate){
-      this.line(sc(g.q2,-9),sc(g.q2,9),COL.q2,1.2,[6,6]);
-    }
-    // gölgeler
-    if(step>=2) this.bar(g.q1,g.r11,COL.a,-1,hl==='q1a');
-    if(step>=3){
+    // in stage 2, show only what builds the current R entry
+    const FOCUS={q1a:['a','q1','q1a'], q1b:['b','q1','q1b'], q2a:['a','q2','q2a'], q2b:['b','q2','q2b','B']};
+    const focus=(step>=STAGE2 && hl)? new Set(FOCUS[hl]) : null;
+    const on=n=>{ this.ga = (!focus||focus.has(n))?1:0; return this.ga===1; };
+    if(step>=2 && on('q1')) this.line(sc(g.q1,-9),sc(g.q1,9),COL.q1,1.2,[6,6]);
+    if(step>=5 && !g.degenerate && on('q2')) this.line(sc(g.q2,-9),sc(g.q2,9),COL.q2,1.2,[6,6]);
+    // shadows
+    if(step>=2 && on('q1a')) this.bar(g.q1,g.r11,COL.a,-1,hl==='q1a','q1a');
+    if(step>=3 && on('q1b')){
       this.line(b,g.P,COL.b,hl==='q1b'?2.5:1.4,[4,4]);
-      this.bar(g.q1,g.r12,COL.b,1,hl==='q1b');
+      this.bar(g.q1,g.r12,COL.b,1,hl==='q1b','q1b');
     }
-    if(step===4 || (step>=4 && hl==='q2b')){
+    if((step===4 || (step>=4 && hl==='q2b')) && on('B')){
       this.arrow(g.P,b,COL.B,2,null,{alpha:0.35,dash:[5,4]});
     }
-    if(step>=4 && !g.degenerate){
-      this.arrow(O,g.B,COL.B,2.5,step===4?'B':null,{dash:[7,5],side:-12});
+    if(step>=4 && !g.degenerate && on('B')){
+      this.arrow(O,g.B,COL.B,2.5,(step===4||step===5||hl==='q2b')?'B':null,{dash:[7,5],side:-12});
     }
-    if(step>=5 && !g.degenerate){
-      const Pb=sc(g.q2,g.r22);
-      this.line(b,Pb,COL.b,hl==='q2b'?2.5:1.4,[4,4]);
-      this.bar(g.q2,g.r22,COL.b,-1,hl==='q2b');
-      // a'nın q2 gölgesi: orijine düşer
+    if(step>=5 && !g.degenerate && on('q2b')){
+      if(step>=9 || hl==='q2b') this.line(b,sc(g.q2,g.r22),COL.b,hl==='q2b'?2.5:1.4,[4,4]);
+      this.bar(g.q2,g.r22,COL.b,-1,hl==='q2b','q2b');
+    }
+    if((step>=8 && !g.degenerate || hl==='q2a') && on('q2a')){
+      // a's shadow on q2 lands on the origin
       this.line(a,O,COL.a,hl==='q2a'?2.5:1,[2,5]);
-      const S=this.toS(O);
+      const S=this.toS(O); this.labels.q2a={x:S.x,y:S.y};
       c.save(); c.strokeStyle=COL.a; c.lineWidth=hl==='q2a'?3:2; c.beginPath(); c.arc(S.x,S.y,hl==='q2a'?11:7,0,Math.PI*2); c.stroke();
-      if(hl==='q2a'){c.fillStyle=COL.a;c.font='bold 14px system-ui,sans-serif';c.textAlign='left';c.fillText("a'nın q₂ gölgesi: 0",S.x+14,S.y+22);} c.restore();
+      if(hl==='q2a'){c.fillStyle=COL.a;c.font='bold 14px Inter,system-ui,sans-serif';c.textAlign='left';c.fillText("a's shadow on q₂: 0",S.x+14,S.y+22);} c.restore();
     }
-    // ana vektörler
-    this.arrow(O,a,COL.a,3,'a');
-    this.arrow(O,b,COL.b,3,'b');
-    if(step>=2) this.arrow(O,g.q1,COL.q1,4,'q₁',{labelOff:16,side:-16});
-    if(step>=5 && !g.degenerate) this.arrow(O,g.q2,COL.q2,4,'q₂',{labelOff:16,side:16});
-    // tutma noktaları
-    for(const k of ['a','b']){const s=this.toS(state[k]); c.save(); c.fillStyle='#fff'; c.strokeStyle=COL[k]; c.lineWidth=2.5; c.beginPath(); c.arc(s.x,s.y,7,0,Math.PI*2); c.fill(); c.stroke(); c.restore();}
+    // main vectors
+    if(on('a')) this.arrow(O,a,COL.a,3,'a',{glow:8});
+    if(on('b')) this.arrow(O,b,COL.b,3,'b',{glow:8});
+    if(step>=2 && on('q1')) this.arrow(O,g.q1,COL.q1,4,'q₁',{labelOff:16,side:-16});
+    if(step>=5 && !g.degenerate && on('q2')) this.arrow(O,g.q2,COL.q2,4,'q₂',{labelOff:16,side:16});
+    this.ga=1;
+    // drag handles
+    for(const k of ['a','b']){ if(focus && !focus.has(k)) continue; const s=this.toS(state[k]); c.save(); c.fillStyle=COL.card; c.strokeStyle=COL[k]; c.lineWidth=2.5; c.beginPath(); c.arc(s.x,s.y,7,0,Math.PI*2); c.fill(); c.stroke(); c.restore();}
   };
 
-  // ---------- metinler ----------
+  // ---------- texts ----------
+  const FR=(t,b)=>`<span class="frac"><span>${t}</span><span>${b}</span></span>`;
   const STEPS = [
-    `<b>Adım 1.</b> Elimizde iki vektör var: <span class="ca">a</span> ve <span class="cb">b</span>. Birbirlerine dik değiller. Amaç: aynı düzlemi kapsayan, birbirine dik ve boyu 1 olan iki eksen bulmak.`,
-    `<b>Adım 2.</b> İlk eksen kolay: <span class="cq1">q₁</span>, <span class="ca">a</span>'nın yönü, boyu 1 yapılmış. <span class="ca">a</span> tamamen bu eksenin üstünde, gölgesi kendi boyu: <span class="cq1">q₁</span> · <span class="ca">a</span> = ‖a‖ (a'nın uzunluğu). R'nin ilk sayısı geldi.`,
-    `<b>Adım 3.</b> <span class="cb">b</span>'den <span class="cq1">q₁</span> eksenine dik bir çizgi indir. Düştüğü yere kadar olan parça, <span class="cb">b</span>'nin <span class="cq1">q₁</span> üzerindeki gölgesi: <span class="cq1">q₁</span> · <span class="cb">b</span>. R'nin sağ üst sayısı bu.`,
-    `<b>Adım 4.</b> Gölgeyi <span class="cb">b</span>'den çıkar: <span class="cB">B</span> = <span class="cb">b</span> − (<span class="cq1">q₁</span> · <span class="cb">b</span>) <span class="cq1">q₁</span>. Geriye kalan <span class="cB">B</span> (soluk ok, gölgenin ucundan b'ye), <span class="cq1">q₁</span>'e dik. b'nin "yeni yöne giden" parçası bu.`,
-    `<b>Adım 5.</b> <span class="cq2">q₂</span> = <span class="cB">B</span>'nin yönü, boyu 1. Şimdi <span class="cb">b</span>'nin <span class="cq2">q₂</span> gölgesi tam olarak ‖B‖ (B'nin uzunluğu). <span class="ca">a</span>'nın <span class="cq2">q₂</span> gölgesi ise 0: a'dan q₂ eksenine inen çizgi tam orijine düşüyor. <b>R tamamlandı.</b>`
+    `<b>Step 1.</b> We have two vectors, <span class="ca">a</span> and <span class="cb">b</span>. They are not perpendicular. Goal: build two perpendicular axes of length 1 that span the same plane. Those axes are the columns of Q.`,
+    `<b>Step 2.</b> <span class="cq1">q₁</span> is the direction of <span class="ca">a</span>, scaled to length 1: <span class="cq1">q₁</span> = ${FR('<span class="ca">a</span>','‖<span class="ca">a</span>‖')} (a divided by its own length). The <span class="ca">a-colored</span> bar is ‖a‖, the length we divided by.`,
+    `<b>Step 3.</b> Drop a perpendicular line from <span class="cb">b</span> to the <span class="cq1">q₁</span> axis. The <span class="cb">b-colored</span> bar is b's shadow on <span class="cq1">q₁</span>: <span class="cq1">q₁</span> · <span class="cb">b</span>. We need it to clean up b.`,
+    `<b>Step 4.</b> Remove the shadow from <span class="cb">b</span>: <span class="cB">B</span> = <span class="cb">b</span> − (<span class="cq1">q₁</span> · <span class="cb">b</span>) <span class="cq1">q₁</span>. What is left, <span class="cB">B</span> (the faint arrow from the shadow's end to b), is perpendicular to <span class="cq1">q₁</span>. It is the part of b that goes in a new direction.`,
+    `<b>Step 5.</b> <span class="cq2">q₂</span> = ${FR('<span class="cB">B</span>','‖<span class="cB">B</span>‖')}, the direction of B with length 1. The <span class="cb">b-colored</span> bar along q₂ is ‖B‖, the length we divided by. <b>Q is built.</b>`,
+    `<b>Stage 2.</b> Look back at the bars you used to build Q. <b>They are R itself.</b> First: ‖a‖ from step 2. It is a's shadow on <span class="cq1">q₁</span>, so it equals <span class="cq1">q₁</span> · <span class="ca">a</span>. It goes to the top left.`,
+    `Next: b's shadow on <span class="cq1">q₁</span>, <span class="cq1">q₁</span> · <span class="cb">b</span>. It is the piece you removed in step 4. It goes to the top right.`,
+    `Next: a's shadow on <span class="cq2">q₂</span>, <span class="cq2">q₂</span> · <span class="ca">a</span>. The line from a to the q₂ axis lands right on the origin, so it is 0. It goes to the bottom left. q₂ was built perpendicular to a, so this is always 0.`,
+    `Last: ‖B‖ from step 5, the length you divided by. It is also b's shadow on <span class="cq2">q₂</span>, <span class="cq2">q₂</span> · <span class="cb">b</span>. It goes to the bottom right. <b>R is complete: every number is a shadow you already used.</b>`
   ];
-  const REVEAL = {q1a:2, q1b:3, q2a:5, q2b:5};
+  const REVEAL = {q1a:6, q1b:7, q2a:8, q2b:9};
+  const STEPKEY = {6:'q1a',7:'q1b',8:'q2a',9:'q2b'};
 
-  // ---------- matris yardımcıları ----------
-  function matHTML(cols, colors){ // cols: sütun dizisi, her biri sayı dizisi
+  // ---------- matrix helpers ----------
+  function matHTML(cols, colors){ // cols: array of columns, each an array of numbers
     const rows=cols[0].length; let h='';
     for(let r=0;r<rows;r++) for(let k=0;k<cols.length;k++){
       const col = colors? colors[k] : '';
@@ -394,14 +522,15 @@
     return h;
   }
 
-  // ---------- kurulum ----------
+  // ---------- setup ----------
   const s1=new Scene(document.getElementById('c1'),{view:false});
   const s2=new Scene(document.getElementById('c2'),{view:true});
   const dotsEl=document.getElementById('dots');
-  for(let i=1;i<=MAXSTEP;i++){const d=document.createElement('div'); d.className='dot'; dotsEl.appendChild(d);}
+  for(let i=1;i<=MAXSTEP;i++){if(i===STAGE2){const gp=document.createElement('div');gp.className='gap';dotsEl.appendChild(gp);} const d=document.createElement('div'); d.className='dot'; dotsEl.appendChild(d);}
 
   document.getElementById('prev').onclick=()=>{state.step=Math.max(1,state.step-1); renderAll();};
-  document.getElementById('next').onclick=()=>{state.step=Math.min(MAXSTEP,state.step+1); renderAll();};
+  document.getElementById('next').onclick=()=>{state.step=Math.min(MAXSTEP,state.step+1); state.hl=null; const k=STEPKEY[state.step]; if(k) fly(k); else renderAll();};
+  document.getElementById('ang').oninput=e=>{let v=+e.target.value; if(Math.abs(v-90)<=2) v=90; state.ang=v; renderAll();};
   document.getElementById('view').oninput=e=>{state.view=parseFloat(e.target.value); renderAll();};
 
   document.querySelectorAll('.cell').forEach(el=>{
@@ -414,25 +543,40 @@
   function renderAll(){
     const g=gs();
     s1.draw(); s2.draw();
-    // adım metni
+    // step text
     document.getElementById('steptext').innerHTML=STEPS[state.step-1];
-    [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i<state.step));
+    [...dotsEl.querySelectorAll('.dot')].forEach((d,i)=>d.classList.toggle('on',i<state.step));
+    const st2=state.step>=STAGE2;
+    document.getElementById('stageLab').textContent= st2? 'Stage 2 of 2: the shadows become R' : 'Stage 1 of 2: build Q';
+    document.getElementById('qBox').style.display= st2?'none':'';
+    document.getElementById('rBox').style.display= st2?'':'none';
     document.getElementById('prev').disabled=state.step===1;
     document.getElementById('next').disabled=state.step===MAXSTEP;
-    // uyarı
+    // warning
     const w=document.getElementById('warn1');
-    if(g.degenerate){w.style.display='block'; w.innerHTML='<b>Dikkat:</b> b, a ile neredeyse aynı doğruda. b\'nin q₁\'e dik parçası (B) yok denecek kadar küçük, yeni bir yön yok. Gram-Schmidt burada durur: a ve b bağımsız (independent) değil.';}
+    if(g.degenerate){w.style.display='block'; w.innerHTML='<b>Careful:</b> b is almost on the same line as a. The part of b perpendicular to q₁ (B) is nearly zero, so there is no new direction. Gram-Schmidt stops here: a and b are not independent.';}
     else w.style.display='none';
     // R paneli
     const vals={q1a:g.r11,q1b:g.r12,q2a:g.degenerate?0:g.r21,q2b:g.degenerate?0:g.r22};
     document.querySelectorAll('.cell').forEach(el=>{
-      const k=el.dataset.k, shown=state.step>=REVEAL[k];
+      const k=el.dataset.k, shown=state.step>=REVEAL[k] && state.flying!==k;
       el.querySelector('.v').textContent= shown? fmt(vals[k]) : '?';
       el.classList.toggle('hidden',!shown);
       el.classList.toggle('zero',shown && k==='q2a');
       el.classList.toggle('hl',state.hl===k);
     });
-    // dil kartları
+    // mini R over the drawing (phones)
+    const mv=k=>(state.step>=REVEAL[k]&&state.flying!==k)?vals[k]:null;
+    const qv=[[g.q1.x,2,COL.q1],[g.q2.x,5,COL.q2],[g.q1.y,2,COL.q1],[g.q2.y,5,COL.q2]];
+    document.getElementById('miniLab').textContent= st2?'R =':'Q =';
+    document.getElementById('miniR').innerHTML= st2
+      ? [['q1a',COL.a],['q1b',COL.b],['q2a',COL.a],['q2b',COL.b]].map(([k,c])=>`<span data-k="${k}" style="color:${mv(k)===null?COL.dim:c}">${mv(k)===null?'?':fmt(mv(k))}</span>`).join('')
+      : qv.map(([v,s0,c])=>`<span style="color:${state.step>=s0?c:COL.dim}">${state.step>=s0?fmt(v):'?'}</span>`).join('');
+    document.getElementById('qPanel').innerHTML=qv.map(([v,s0,c])=>`<span style="color:${state.step>=s0?c:COL.dim}">${state.step>=s0?fmt(v):'?'}</span>`).join('');
+    drawDP();
+    // language cards
+    const oc=document.getElementById('oldCard'), nc=document.getElementById('newCard');
+    oc.style.opacity=(1-0.55*state.view).toFixed(2); nc.style.opacity=(0.45+0.55*state.view).toFixed(2);
     const a=state.a,b=state.b;
     document.getElementById('aStd').innerHTML=matHTML([[a.x,a.y]],[COL.a]);
     document.getElementById('bStd').innerHTML=matHTML([[b.x,b.y]],[COL.b]);
@@ -448,9 +592,286 @@
       `<span class="cb">${fmt(vals.q2b)}</span> <span class="mat">${matHTML([[g.q2.x,g.q2.y]],[COL.q2])}</span>`+
       `<span class="note" style="margin-left:6px">(q₁ · b) q₁ + (q₂ · b) q₂</span>`;
   }
-  window.addEventListener('resize',()=>{s1.resize();s2.resize();renderAll();});
+  // a shadow's number flies from the picture into R
+  function fly(k){
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    state.flying=k; renderAll();
+    const from=s1.labels[k], mini=document.querySelector('.miniR');
+    const onPhone=getComputedStyle(mini).display!=='none';
+    const target= onPhone? document.querySelector('#miniR [data-k="'+k+'"]') : document.querySelector('.cell[data-k="'+k+'"] .v');
+    if(reduce||!from||!target){state.flying=null; renderAll(); return;}
+    const cr=s1.c.getBoundingClientRect(), tr=target.getBoundingClientRect();
+    const g=gs(), v={q1a:g.r11,q1b:g.r12,q2a:0,q2b:g.r22}[k];
+    const el=document.createElement('div'); el.className='fly'; el.textContent=fmt(v);
+    el.style.color= k[2]==='a'?COL.a:COL.b;
+    document.body.appendChild(el);
+    const w=el.offsetWidth, h=el.offsetHeight;
+    el.style.left=(cr.left+from.x-w/2)+'px'; el.style.top=(cr.top+from.y-h/2)+'px';
+    const dx=(tr.left+tr.width/2)-(cr.left+from.x), dy=(tr.top+tr.height/2)-(cr.top+from.y);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transform=`translate(${dx}px,${dy}px)`;}));
+    let done=false; const end=()=>{if(done)return; done=true; el.remove(); state.flying=null; renderAll();};
+    el.addEventListener('transitionend',end); setTimeout(end,1100);
+  }
+
+  // why a dot product gives a coordinate (fixed b = 1 q1 + 2 q2)
+  const s3=new Scene(document.getElementById('c3'),{nodrag:true});
+  s3.resize=function(){
+    const w=this.c.clientWidth||600, h=Math.max(220,Math.min(Math.round(w*0.55),380));
+    const dpr=window.devicePixelRatio||1;
+    this.c.width=w*dpr; this.c.height=h*dpr; this.c.style.height=h+'px';
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this.w=w; this.h=h; this.s=Math.min(w*0.62/3.1, h*0.78/2.2);
+  };
+  s3.resize();
+  s3.toS=function(p){return {x:this.w*0.3+p.x*this.s, y:this.h*0.86-p.y*this.s};};
+  function drawDP(){
+    const S=s3, c=S.ctx, t=state.ang*Math.PI/180;
+    const q1={x:1,y:0}, q2={x:Math.cos(t),y:Math.sin(t)}, O={x:0,y:0};
+    const b={x:q1.x+2*q2.x, y:q1.y+2*q2.y}, d12=dot(q1,q2), sh=dot(q1,b), perp=Math.abs(d12)<0.005;
+    c.clearRect(0,0,S.w,S.h);
+    S.line(sc(q1,-5),sc(q1,6),COL.q1,1.2,[6,6]);
+    S.line(sc(q2,-5),sc(q2,6),COL.q2,1.2,[6,6]);
+    // how b is built: 1 q1, then 2 q2
+    S.line(q1,b,COL.q2,1.5,[3,4]);
+    // true coordinate: line through b parallel to q2 meets the q1 axis at 1
+    const C=S.toS(q1); c.save(); c.strokeStyle=COL.q1; c.lineWidth=2.5; c.beginPath(); c.arc(C.x,C.y,8,0,Math.PI*2); c.stroke();
+    c.fillStyle=COL.q1; c.font='bold 13px Inter,system-ui,sans-serif'; c.textAlign='center'; c.fillText('coordinate 1',C.x,C.y+38); c.restore();
+    // shadow: perpendicular drop
+    S.line(b,sc(q1,sh),COL.b,1.6,[4,4]);
+    S.bar(q1,sh,COL.b,-1,true);
+    S.arrow(O,q1,COL.q1,4,'q₁',{labelOff:4,side:18});
+    S.arrow(O,q2,COL.q2,4,'q₂',{labelOff:16});
+    S.arrow(O,b,COL.b,3,'b',{glow:8});
+    document.getElementById('angVal').textContent=state.ang+'°';
+    const B1='<span class="cq1">q₁</span>', B2='<span class="cq2">q₂</span>', Bb='<span class="cb">b</span>';
+    document.getElementById('dpEq').innerHTML=
+      `${B1} · ${Bb} = ${B1} · (1 ${B1} + 2 ${B2}) = 1 (${B1} · ${B1}) + 2 (${B1} · ${B2}) = 1 × 1 + 2 × <b>${fmt(d12)}</b> = <b class="cb">${fmt(sh)}</b>`;
+    document.getElementById('dpVerdict').innerHTML= perp
+      ? `<b>Perpendicular axes:</b> ${B1} · ${B2} = 0, so the q₂ term disappears. The shadow of b on q₁ lands exactly on coordinate 1. <b>Shadow = coordinate.</b>`
+      : `<b>Leaning axes:</b> ${B1} · ${B2} = ${fmt(d12)}, not 0. The q₂ term does not disappear. The shadow (${fmt(sh)}) is not the coordinate (1). To read the real coordinate you would follow a line parallel to q₂, not a perpendicular one. <b>Here a dot product does not give coordinates.</b>`;
+  }
+
+  window.addEventListener('resize',()=>{s1.resize();s2.resize();s3.resize();renderAll();});
   renderAll();
 })();
 </script>
+<script>
+// ================= 3D section =================
+{
+  const COL={a:'#ffb36b', b:'#ff6fae', c:'#ffe27a', q1:'#5eead4', q2:'#c4b5fd', q3:'#93c5fd', dim:'#4b4470', card:'#1c1836', ink:'#ecebf5', muted:'#a9a3c9'};
+  const st={a:[2.2,0.2,0.6], b:[0.4,1.8,1.3], c:[0.6,-0.4,2.0], yaw:-0.6, pitch:0.45, step:1, hl:null, flying:[]};
+  const MAX=10, STAGE2=7;
+  const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2], len=v=>Math.hypot(...v);
+  const sc=(v,k)=>v.map(x=>x*k), add=(u,v)=>u.map((x,i)=>x+v[i]), sub=(u,v)=>u.map((x,i)=>x-v[i]);
+  const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  const nrm=v=>sc(v,1/(len(v)||1));
+  const fmt=x=>(Math.abs(x)<0.005?0:x).toFixed(2).replace('-','−');
+  const V={a:'a',b:'b',c:'c'};
+
+  function gs(){
+    const {a,b,c}=st, q1=nrm(a);
+    const B=sub(b,sc(q1,dot(q1,b))), nB=len(B), degB=nB<0.08;
+    let q2= degB? nrm(cross(q1, Math.abs(q1[2])<0.9?[0,0,1]:[1,0,0])) : sc(B,1/nB);
+    const Pc=add(sc(q1,dot(q1,c)),sc(q2,dot(q2,c)));
+    const C=sub(c,Pc), nC=len(C), degC=nC<0.08;
+    const q3= degC? nrm(cross(q1,q2)) : sc(C,1/nC);
+    const q=[q1,q2,q3], r={};
+    for(let i=0;i<3;i++) for(const k of ['a','b','c']) r[(i+1)+k]=dot(q[i],st[k]);
+    r['2a']=0; r['3a']=0; r['3b']=0; // exactly zero by construction
+    return {q1,q2,q3,B,nB,C,nC,Pc,degB,degC,r};
+  }
+
+  // which R entries arrive at which step
+  const REVEAL={'1a':7,'1b':8,'2b':8,'1c':9,'2c':9,'3c':9,'2a':10,'3a':10,'3b':10};
+  const STEPKEYS={7:['1a'],8:['1b','2b'],9:['1c','2c','3c'],10:['2a','3a','3b']};
+  const SHOWN={'1a':2,'1b':3,'2b':3,'1c':5,'2c':5,'3c':6}; // when each bar appears in the picture
+  const sub1='₁₂₃';
+  const lab=k=>`<span class="cq${k[0]}">q${sub1[k[0]-1]}</span> · <span class="c${k[1]}">${k[1]}</span>`;
+  const FR=(t,b)=>`<span class="frac"><span>${t}</span><span>${b}</span></span>`;
+  const A='<span class="ca">a</span>', Bv='<span class="cb">b</span>', Cv='<span class="cc">c</span>';
+  const Q1='<span class="cq1">q₁</span>', Q2='<span class="cq2">q₂</span>', Q3='<span class="cq3">q₃</span>';
+  const STEPS=[
+    `<b>Step 1.</b> Three vectors ${A}, ${Bv}, ${Cv} in 3D, not perpendicular. Goal: three perpendicular axes of length 1. They will be the columns of Q.`,
+    `<b>Step 2.</b> ${Q1} = ${FR(A,'‖'+A+'‖')}, the direction of a with length 1. Same as in 2D.`,
+    `<b>Step 3.</b> Remove b's shadow on ${Q1} (that is ${Q1} · ${Bv}). The leftover <span class="cb">B</span> is perpendicular to q₁. ${Q2} = ${FR('<span class="cb">B</span>','‖<span class="cb">B</span>‖')}.`,
+    `<b>Step 4.</b> ${Q1} and ${Q2} span a flat sheet. It is the same plane that ${A} and ${Bv} span: a and b lie fully inside it. Turn the scene to see it edge-on.`,
+    `<b>Step 5.</b> Now ${Cv}. Drop it onto the sheet. Its shadows on ${Q1} and ${Q2} are ${Q1} · ${Cv} and ${Q2} · ${Cv}. Remove both. The leftover <span class="cc">C</span> sticks straight out of the sheet.`,
+    `<b>Step 6.</b> ${Q3} = ${FR('<span class="cc">C</span>','‖<span class="cc">C</span>‖')}. It is perpendicular to the whole sheet. <b>Q is built.</b>`,
+    `<b>Stage 2.</b> The shadows you used are R itself. Column a: ${A} lies on ${Q1}, so it has one shadow: ${Q1} · ${A} = ‖a‖.`,
+    `Column b: its shadows on ${Q1} and ${Q2}, the ones from step 3. ${Q2} · ${Bv} = ‖B‖, the length you divided by.`,
+    `Column c: the three shadows from steps 5 and 6. ${Q3} · ${Cv} = ‖C‖, the length you divided by.`,
+    `The zeros. ${A} and ${Bv} lie inside the sheet, and ${Q3} sticks straight out of it, so ${Q3} · ${A} = ${Q3} · ${Bv} = 0. ${A} also lies on ${Q1}, so ${Q2} · ${A} = 0. <b>Everything below the diagonal is 0: R is upper triangular.</b>`
+  ];
+
+  // ---------- canvas ----------
+  const cv=document.getElementById('c4'), ctx=cv.getContext('2d');
+  let W=600,H=420,S=60;
+  function resize(){
+    W=cv.clientWidth||600; H= W<600? Math.round(W*1.2) : Math.min(Math.round(W*0.82),540);
+    const dpr=window.devicePixelRatio||1; cv.width=W*dpr; cv.height=H*dpr; cv.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0); S=Math.min(W,H)/5.4;
+  }
+  const camR=()=>[Math.cos(st.yaw),-Math.sin(st.yaw),0];
+  const camU=()=>[Math.sin(st.yaw)*Math.sin(st.pitch),Math.cos(st.yaw)*Math.sin(st.pitch),Math.cos(st.pitch)];
+  function P(v){ return {x:W/2+dot(v,camR())*S, y:H*0.6-dot(v,camU())*S}; }
+  let GA=1;
+  function line(p,q,color,w,dash,alpha){
+    if(!GA) return;
+    const A=P(p),B=P(q); ctx.save(); ctx.globalAlpha=alpha??1; ctx.strokeStyle=color; ctx.lineWidth=w||1; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); ctx.restore();
+  }
+  function arrow(to,color,w,label,glow,from){
+    if(!GA) return;
+    from=from||[0,0,0]; const A=P(from),B=P(to), dx=B.x-A.x, dy=B.y-A.y, L=Math.hypot(dx,dy); if(L<2) return;
+    const ux=dx/L, uy=dy/L, hs=Math.min(13,L*0.45);
+    ctx.save(); ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=w;
+    if(glow){ctx.shadowColor=color; ctx.shadowBlur=glow;}
+    ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x-ux*hs*0.8,B.y-uy*hs*0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(B.x,B.y); ctx.lineTo(B.x-ux*hs-uy*hs*0.45,B.y-uy*hs+ux*hs*0.45); ctx.lineTo(B.x-ux*hs+uy*hs*0.45,B.y-uy*hs-ux*hs*0.45); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur=0;
+    if(label){ctx.font='bold 16px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label,B.x+ux*15,B.y+uy*15);}
+    ctx.restore();
+  }
+  const labels={};
+  function bar(q,r,color,side,hl,key){
+    if(!GA) return;
+    const O=P([0,0,0]), E=P(sc(q,r)), U=P(q); const ux=U.x-O.x, uy=U.y-O.y, UL=Math.hypot(ux,uy)||1;
+    const nx=-uy/UL*side*9, ny=ux/UL*side*9;
+    ctx.save(); ctx.strokeStyle=color; ctx.lineCap='round'; ctx.globalAlpha=hl?0.95:0.5; ctx.lineWidth=hl?9:5;
+    if(Math.hypot(E.x-O.x,E.y-O.y)>1){ctx.beginPath(); ctx.moveTo(O.x+nx,O.y+ny); ctx.lineTo(E.x+nx,E.y+ny); ctx.stroke();}
+    const mx=(O.x+E.x)/2+nx*2.3, my=(O.y+E.y)/2+ny*2.3; labels[key]={x:mx,y:my};
+    if(hl){ctx.globalAlpha=1; ctx.fillStyle=color; ctx.font='bold 14px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(fmt(r),mx,my);}
+    ctx.restore();
+  }
+  function draw(){
+    const g=gs(), s=st.step, O=[0,0,0];
+    const hls=new Set(st.hl?[st.hl]:(STEPKEYS[s]||[]));
+    // in stage 2, show only what builds the current R entries
+    const KEYF={'1a':['a','q1','1a'],'1b':['b','q1','1b'],'2b':['b','q2','2b','B'],'1c':['c','q1','1c','dropc'],'2c':['c','q2','2c','dropc'],'3c':['c','q3','3c','C'],'2a':['a','q2','zero'],'3a':['a','q3','zero','sheet'],'3b':['b','q3','zero','sheet']};
+    const focus= s>=STAGE2 && hls.size? new Set([...hls].flatMap(k=>KEYF[k])) : null;
+    const on=n=>{ GA=(!focus||focus.has(n))?1:0; return !!GA; };
+    ctx.clearRect(0,0,W,H);
+    // floor grid and axes
+    for(let i=-2;i<=2;i++){ line([i,-2,0],[i,2,0],'rgba(236,235,245,.07)',1); line([-2,i,0],[2,i,0],'rgba(236,235,245,.07)',1); }
+    for(const [v,n] of [[[2.6,0,0],'x'],[[0,2.6,0],'y'],[[0,0,2.6],'z']]){ line(O,v,'rgba(236,235,245,.25)',1.2); const T=P(v); ctx.save(); ctx.fillStyle=COL.muted; ctx.font='13px Inter,system-ui,sans-serif'; ctx.fillText(n,T.x+4,T.y-4); ctx.restore(); }
+    // the sheet spanned by q1, q2
+    if(s>=4 && on('sheet')){
+      const k=2.2, cs=[add(sc(g.q1,k),sc(g.q2,k)),add(sc(g.q1,-k),sc(g.q2,k)),add(sc(g.q1,-k),sc(g.q2,-k)),add(sc(g.q1,k),sc(g.q2,-k))].map(P);
+      ctx.save(); ctx.beginPath(); cs.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath();
+      const strong=s===4||s===10;
+      ctx.fillStyle=strong?'rgba(196,181,253,.16)':'rgba(196,181,253,.09)'; ctx.shadowColor=COL.q2; ctx.shadowBlur=strong?24:12; ctx.fill();
+      ctx.shadowBlur=0; ctx.strokeStyle='rgba(196,181,253,.45)'; ctx.lineWidth=1.2; ctx.stroke(); ctx.restore();
+    }
+    // axis lines
+    if(s>=2 && on('q1')) line(sc(g.q1,-3.5),sc(g.q1,3.5),COL.q1,1,[6,6],0.7);
+    if(s>=3 && on('q2')) line(sc(g.q2,-3.5),sc(g.q2,3.5),COL.q2,1,[6,6],0.7);
+    if(s>=6 && on('q3')) line(sc(g.q3,-3.5),sc(g.q3,3.5),COL.q3,1,[6,6],0.7);
+    // shadows (bars) and drop lines
+    const side={'1a':-1,'1b':1,'1c':2.2,'2b':1,'2c':-1,'3c':1};
+    const show=k=>s>=SHOWN[k]||hls.has(k);
+    if(show('1b') && on('1b')) line(st.b,sc(g.q1,g.r['1b']),COL.b,1.2,[4,4]);
+    if(s===3) arrow(st.b,COL.b,2,null,0,sc(g.q1,g.r['1b']));
+    if(s>=3 && !g.degB && on('B')) arrow(g.B,COL.b,2.2,(s===3||focus)?'B':null,0);
+    if(s>=5 && on('dropc')){ line(st.c,g.Pc,COL.c,1.3,[4,4]); line(g.Pc,sc(g.q1,g.r['1c']),COL.c,1,[2,4]); line(g.Pc,sc(g.q2,g.r['2c']),COL.c,1,[2,4]); }
+    if(s===5) arrow(st.c,COL.c,2,null,0,g.Pc);
+    if(s>=5 && !g.degC && on('C')) arrow(g.C,COL.c,2.2,(s===5||s===6||focus)?'C':null,0);
+    const Q={1:g.q1,2:g.q2,3:g.q3};
+    for(const k of ['1a','1b','2b','1c','2c','3c']) if(show(k) && on(k)) bar(Q[k[0]],g.r[k],COL[k[1]],side[k],hls.has(k),k);
+    // zeros: a and b land on the origin when dropped onto q3 (and a onto q2)
+    if((s>=10 || ['2a','3a','3b'].some(k=>hls.has(k))) && on('zero')){
+      const o=P(O); for(const k of ['2a','3a','3b']) labels[k]={x:o.x,y:o.y};
+      if(on('a')) line(st.a,O,COL.a,1,[2,5]); if(on('b')) line(st.b,O,COL.b,1,[2,5]); GA=1;
+      ctx.save(); ctx.strokeStyle=COL.ink; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(o.x,o.y,9,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+    // vectors
+    if(on('a')) arrow(st.a,COL.a,3,'a',9); if(on('b')) arrow(st.b,COL.b,3,'b',9); if(on('c')) arrow(st.c,COL.c,3,'c',9);
+    if(s>=2 && on('q1')) arrow(g.q1,COL.q1,4,'q₁',0);
+    if(s>=3 && on('q2')) arrow(g.q2,COL.q2,4,'q₂',0);
+    if(s>=6 && on('q3')) arrow(g.q3,COL.q3,4,'q₃',0);
+    GA=1;
+    for(const k of ['a','b','c']){ if(focus && !focus.has(k)) continue;const T=P(st[k]); ctx.save(); ctx.fillStyle=COL.card; ctx.strokeStyle=COL[k]; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(T.x,T.y,6.5,0,Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();}
+  }
+
+  // ---------- dragging: tips move in the screen plane, empty space turns the scene ----------
+  let drag=null, last=null;
+  cv.addEventListener('pointerdown',e=>{
+    const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=e.pointerType==='touch'?34:22;
+    for(const k of ['a','b','c']){const T=P(st[k]), d=Math.hypot(T.x-x,T.y-y); if(d<bd){bd=d;best=k;}}
+    drag=best||'turn'; last={x,y}; cv.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!drag) return; const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, dx=x-last.x, dy=y-last.y; last={x,y};
+    if(drag==='turn'){ st.yaw+=dx*0.01; st.pitch=Math.max(-1.3,Math.min(1.3,st.pitch+dy*0.01)); }
+    else { let v=add(add(st[drag],sc(camR(),dx/S)),sc(camU(),-dy/S)); v=v.map(t=>Math.max(-3,Math.min(3,t))); if(len(v)>0.4) st[drag]=v; }
+    render();
+  });
+  const up=()=>{drag=null;}; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+
+  // ---------- panels ----------
+  const grid=document.getElementById('R3grid');
+  grid.innerHTML='<div class="colhead3"><span class="ca">a</span></div><div class="colhead3"><span class="cb">b</span></div><div class="colhead3"><span class="cc">c</span></div>'+
+    [1,2,3].flatMap(i=>['a','b','c'].map(k=>`<div class="cell c${k}" data-k3="${i}${k}"><div class="v">?</div><div class="l">${lab(i+k)}</div></div>`)).join('');
+  grid.querySelectorAll('.cell').forEach(el=>{
+    const k=el.dataset.k3;
+    el.addEventListener('mouseenter',()=>{st.hl=k; render();});
+    el.addEventListener('mouseleave',()=>{st.hl=null; render();});
+    el.addEventListener('click',()=>{st.hl=st.hl===k?null:k; render();});
+  });
+  const dotsEl=document.getElementById('dots3');
+  for(let i=1;i<=MAX;i++){ if(i===STAGE2){const gp=document.createElement('div'); gp.className='gap'; dotsEl.appendChild(gp);} const d=document.createElement('div'); d.className='dot'; dotsEl.appendChild(d); }
+  document.getElementById('prev3').onclick=()=>{st.step=Math.max(1,st.step-1); st.hl=null; render();};
+  document.getElementById('next3').onclick=()=>{st.step=Math.min(MAX,st.step+1); st.hl=null; const ks=STEPKEYS[st.step]; if(ks) fly(ks); else render();};
+
+  function fly(keys){
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    st.flying=keys.slice(); render();
+    const onPhone=getComputedStyle(document.querySelector('#c4 + .miniR')).display!=='none';
+    const cr=cv.getBoundingClientRect(), g=gs(); let left=keys.length;
+    const finish=k=>{st.flying=st.flying.filter(x=>x!==k); if(--left<=0){st.flying=[];} render();};
+    keys.forEach((k,i)=>{
+      const from=labels[k], target= onPhone? document.querySelector('#mini3 [data-k3="'+k+'"]') : document.querySelector('#R3grid [data-k3="'+k+'"] .v');
+      if(reduce||!from||!target){finish(k); return;}
+      const tr=target.getBoundingClientRect(), el=document.createElement('div'); el.className='fly'; el.textContent=fmt(g.r[k]); el.style.color=COL[k[1]];
+      document.body.appendChild(el); const w=el.offsetWidth,h=el.offsetHeight;
+      el.style.left=(cr.left+from.x-w/2)+'px'; el.style.top=(cr.top+from.y-h/2)+'px'; el.style.transitionDelay=(i*0.15)+'s';
+      const dx=tr.left+tr.width/2-(cr.left+from.x), dy=tr.top+tr.height/2-(cr.top+from.y);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transform=`translate(${dx}px,${dy}px)`;}));
+      let done=false; const end=()=>{if(done)return; done=true; el.remove(); finish(k);};
+      el.addEventListener('transitionend',end); setTimeout(end,1400+i*150);
+    });
+  }
+
+  function render(){
+    const g=gs(), s=st.step, st2=s>=STAGE2;
+    draw();
+    document.getElementById('steptext3').innerHTML=STEPS[s-1];
+    document.getElementById('stageLab3').textContent= st2?'Stage 2 of 2: the shadows become R':'Stage 1 of 2: build Q';
+    [...dotsEl.querySelectorAll('.dot')].forEach((d,i)=>d.classList.toggle('on',i<s));
+    document.getElementById('prev3').disabled=s===1; document.getElementById('next3').disabled=s===MAX;
+    document.getElementById('q3Box').style.display=st2?'none':''; document.getElementById('r3Box').style.display=st2?'':'none';
+    const w=document.getElementById('warn3');
+    if(g.degB||g.degC){w.style.display='block'; w.innerHTML= g.degB? '<b>Careful:</b> b is almost on the line of a. There is no new direction for q₂: a and b are not independent.' : '<b>Careful:</b> c almost lies in the sheet of a and b. There is no new direction for q₃: a, b, c are not independent.';}
+    else w.style.display='none';
+    const shown=k=>s>=REVEAL[k]&&!st.flying.includes(k);
+    grid.querySelectorAll('.cell').forEach(el=>{
+      const k=el.dataset.k3, on=shown(k);
+      el.querySelector('.v').textContent= on? fmt(g.r[k]) : '?';
+      el.classList.toggle('hidden',!on); el.classList.toggle('zero',on && ['2a','3a','3b'].includes(k));
+      el.classList.toggle('hl',st.hl===k || (!st.hl && (STEPKEYS[s]||[]).includes(k)));
+    });
+    // Q (stage 1) and the phone mini panel
+    const qs=[g.q1,g.q2,g.q3], qShow=[2,3,6], qc=[COL.q1,COL.q2,COL.q3];
+    const qHTML=[0,1,2].flatMap(row=>[0,1,2].map(j=>{const on=s>=qShow[j]; return `<span style="color:${on?qc[j]:COL.dim}">${on?fmt(qs[j][row]):'?'}</span>`;})).join('');
+    document.getElementById('q3Panel').innerHTML=qHTML;
+    document.getElementById('mini3Lab').textContent=st2?'R =':'Q =';
+    document.getElementById('mini3').innerHTML= st2
+      ? [1,2,3].flatMap(i=>['a','b','c'].map(k=>{const key=i+k, on=shown(key); return `<span data-k3="${key}" style="color:${on?COL[k]:COL.dim}">${on?fmt(g.r[key]):'?'}</span>`;})).join('')
+      : qHTML;
+  }
+  window.addEventListener('resize',()=>{resize(); render();});
+  resize(); render();
+}
+</script>
+
 </body>
 </html>
