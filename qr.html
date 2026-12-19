@@ -46,9 +46,11 @@
   /* drawing area */
   .stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
   @media (max-width:760px){.stage{grid-template-columns:1fr}}
-  canvas{width:100%;display:block;border-radius:12px;background:radial-gradient(ellipse 70% 65% at 50% 62%,rgba(255,150,70,.30),rgba(255,95,165,.20) 38%,rgba(150,100,240,.14) 64%,rgba(18,15,36,0) 100%),#15112b;border:1px solid var(--line);touch-action:none;cursor:grab}
+  canvas{width:100%;display:block;border-radius:12px;background:radial-gradient(ellipse 70% 65% at 50% 62%,rgba(255,150,70,.30),rgba(255,95,165,.20) 38%,rgba(150,100,240,.14) 64%,rgba(18,15,36,0) 100%),#15112b;border:1px solid var(--line);touch-action:pan-y;cursor:grab}
   canvas:active{cursor:grabbing}
   .cwrap{position:relative}
+  canvas.still{cursor:default}
+  .viewB{position:absolute;right:10px;top:10px;z-index:2;display:none;font-size:.8rem;padding:4px 10px;opacity:.92}
   .miniR{display:none;position:absolute;bottom:8px;left:8px;background:rgba(28,24,54,.92);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:.95rem;font-weight:700;pointer-events:none;align-items:center;gap:6px}
   @media (max-width:760px){.miniR{display:flex}}
   .stagelab{font-weight:700;font-size:.95rem;margin-top:10px}
@@ -326,6 +328,9 @@
   function Scene(canvas, opts){
     this.c=canvas; this.ctx=canvas.getContext('2d'); this.opts=opts; this.drag=null;
     this.resize();
+    if(opts.nodrag) canvas.classList.add('still');
+    else canvas.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const r=canvas.getBoundingClientRect(),t=e.touches[0];
+      if(this.hit({x:t.clientX-r.left,y:t.clientY-r.top}))e.preventDefault();},{passive:false});
     canvas.addEventListener('pointerdown',e=>this.down(e));
     canvas.addEventListener('pointermove',e=>this.move(e));
     canvas.addEventListener('pointerup',e=>this.up(e));
@@ -350,10 +355,14 @@
     return {x:( m[3]*x-m[1]*y)/det, y:(-m[2]*x+m[0]*y)/det};
   };
   Scene.prototype.pos=function(e){const r=this.c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+  Scene.prototype.hit=function(p,touch){
+    let best=null, bd=touch!==false?36:24;
+    for(const k of ['a','b']){const s=this.toS(state[k]); const d=Math.hypot(s.x-p.x,s.y-p.y); if(d<bd){bd=d;best=k;}}
+    return best;
+  };
   Scene.prototype.down=function(e){
     if(this.opts.nodrag) return;
-    const p=this.pos(e); let best=null, bd=e.pointerType==='touch'?36:24;
-    for(const k of ['a','b']){const s=this.toS(state[k]); const d=Math.hypot(s.x-p.x,s.y-p.y); if(d<bd){bd=d;best=k;}}
+    const best=this.hit(this.pos(e),e.pointerType==='touch');
     if(best){this.drag=best; this.c.setPointerCapture(e.pointerId); e.preventDefault();}
   };
   Scene.prototype.move=function(e){
@@ -393,8 +402,8 @@
     const dx=E.x-O.x, dy=E.y-O.y, L=Math.hypot(dx,dy);
     const U=this.toS(u); const ux=(U.x-O.x), uy=(U.y-O.y), UL=Math.hypot(ux,uy)||1;
     const nx=-uy/UL*side*10, ny=ux/UL*side*10;
-    c.save(); c.strokeStyle=color; c.lineCap='round';
     if(this.ga===0) return;
+    c.save(); c.strokeStyle=color; c.lineCap='round';
     c.globalAlpha=hl?0.95:0.55; c.lineWidth=hl?10:6;
     if(L>1){c.beginPath(); c.moveTo(O.x+nx,O.y+ny); c.lineTo(E.x+nx,E.y+ny); c.stroke();}
     c.globalAlpha=1; c.fillStyle=color; c.font=(hl?'bold 16px':'bold 14px')+' Inter,system-ui,sans-serif';
@@ -793,19 +802,29 @@
   }
 
   // ---------- dragging: tips move in the screen plane, empty space turns the scene ----------
-  let drag=null, last=null;
+  let drag=null, last=null, touchTurn=false;
+  const tip=(x,y,bd)=>{let best=null; for(const k of ['a','b','c']){const T=P(st[k]), d=Math.hypot(T.x-x,T.y-y); if(d<bd){bd=d;best=k;}} return best;};
+  // a touch on a tip moves it (no page scroll); elsewhere a sideways swipe turns and an up-down swipe scrolls
+  cv.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const r=cv.getBoundingClientRect(),t=e.touches[0];
+    if(tip(t.clientX-r.left,t.clientY-r.top,34))e.preventDefault();},{passive:false});
   cv.addEventListener('pointerdown',e=>{
-    const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=e.pointerType==='touch'?34:22;
-    for(const k of ['a','b','c']){const T=P(st[k]), d=Math.hypot(T.x-x,T.y-y); if(d<bd){bd=d;best=k;}}
-    drag=best||'turn'; last={x,y}; cv.setPointerCapture(e.pointerId); e.preventDefault();
+    const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    const best=tip(x,y,e.pointerType==='touch'?34:22); touchTurn=!best&&e.pointerType!=='mouse';
+    drag=best||'turn'; last={x,y}; try{cv.setPointerCapture(e.pointerId);}catch(_){}
   });
   cv.addEventListener('pointermove',e=>{
     if(!drag) return; const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, dx=x-last.x, dy=y-last.y; last={x,y};
-    if(drag==='turn'){ st.yaw+=dx*0.01; st.pitch=Math.max(-1.3,Math.min(1.3,st.pitch+dy*0.01)); }
+    if(drag==='turn'){ st.yaw+=dx*0.01; if(!touchTurn) st.pitch=Math.max(-1.3,Math.min(1.3,st.pitch+dy*0.01)); syncView(); }
     else { let v=add(add(st[drag],sc(camR(),dx/S)),sc(camU(),-dy/S)); v=v.map(t=>Math.max(-3,Math.min(3,t))); if(len(v)>0.4) st[drag]=v; }
     render();
   });
   const up=()=>{drag=null;}; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  // reset the turned view (phones cannot double-tap reliably)
+  const YAW0=st.yaw, PITCH0=st.pitch, viewB=document.createElement('button');
+  viewB.className='viewB'; viewB.type='button'; viewB.textContent='Reset view'; cv.parentElement.appendChild(viewB);
+  function syncView(){viewB.style.display=(Math.abs(st.yaw-YAW0)>1e-6||Math.abs(st.pitch-PITCH0)>1e-6)?'block':'none';}
+  viewB.addEventListener('click',()=>{st.yaw=YAW0; st.pitch=PITCH0; syncView(); render();});
+  cv.addEventListener('dblclick',()=>{st.yaw=YAW0; st.pitch=PITCH0; syncView(); render();});
 
   // ---------- panels ----------
   const grid=document.getElementById('R3grid');

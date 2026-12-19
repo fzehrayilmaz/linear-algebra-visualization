@@ -64,11 +64,13 @@
     touch-action:pan-y;cursor:grab}
   canvas:active{cursor:grabbing}
   .resetB{position:absolute;right:10px;top:10px;z-index:2;display:none}
+  .viewB{position:absolute;right:10px;bottom:10px;z-index:2;display:none;font-size:.8rem;padding:4px 10px;opacity:.92}
   @media (max-width:820px){
     main{padding:12px}
     .chapter{display:block}
     .chapter .stick{position:sticky;top:0;height:50vh;height:50svh;z-index:3;margin:0 -12px;padding:6px 6px 8px;background:var(--bg)}
     .resetB{right:16px;top:16px}
+    .viewB{right:16px;bottom:16px}
     .chapter .beats{position:relative;z-index:1;padding-bottom:30vh}
     .beat,.beat:first-child{min-height:64vh;min-height:64svh;align-items:flex-start;padding-top:3vh}
     .beat .card{opacity:1}
@@ -454,6 +456,10 @@ class View{
     this.cv=cv;this.ctx=cv.getContext('2d');this.ext=o.ext||4;this.D=o.D||16;this.uy=0;this.up=0;this.oyf=o.oyf||0;
     this.hint=o.hint!==false;this.target=o.target||null;this.onDown=null;this.onMove=null;this.onUp=null;this.hit=null;this.sparkle=o.sparkle!==false;
     new ResizeObserver(()=>this.resize()).observe(cv);this.resize();this.bind();
+    // phones cannot double-tap reliably: a small button resets the view
+    {const par=cv.parentElement;if(getComputedStyle(par).position==='static')par.style.position='relative';
+      const b=document.createElement('button');b.className='viewB';b.type='button';b.textContent='Reset view';b.style.display='none';
+      b.addEventListener('click',()=>{this.uy=0;this.up=0;this.dirty=true;b._on=false;b.style.display='none';});par.appendChild(b);this.viewB=b;}
   }
   resize(){const r=this.cv.getBoundingClientRect();this.w=Math.max(10,r.width);this.h=Math.max(10,r.height);
     this.dpr=Math.min(2,window.devicePixelRatio||1);this.cv.width=Math.round(this.w*this.dpr);this.cv.height=Math.round(this.h*this.dpr);this.dirty=true;}
@@ -516,8 +522,8 @@ class View{
   pill(s,col,al=1){if(al<=0.01)return;const g=this.ctx;g.save();g.globalAlpha=al;g.font='600 14px Inter,system-ui,sans-serif';const tw=g.measureText(s).width;
     const x=this.w/2-tw/2-14,y=12,h=30;g.fillStyle=COL.card;g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.roundRect?g.roundRect(x,y,tw+28,h,15):g.rect(x,y,tw+28,h);g.fill();g.stroke();
     g.fillStyle=COL.ink;g.textAlign='center';g.textBaseline='middle';g.fillText(s,this.w/2,y+h/2+1);g.restore();}
-  hintText(s){if(!this.hint)return;const g=this.ctx;g.save();g.font='500 12px Inter,system-ui,sans-serif';g.fillStyle=COL.mu;g.globalAlpha=.8;g.textAlign='right';g.textBaseline='bottom';
-    g.fillText(s||((this.uy||this.up)?'double-tap to reset view':'drag to turn ⟲'),this.w-12,this.h-10);g.restore();}
+  hintText(s){const mv=!!(this.uy||this.up);if(this.viewB&&this.viewB._on!==mv){this.viewB._on=mv;this.viewB.style.display=mv?'block':'none';}if(!this.hint)return;const g=this.ctx;g.save();g.font='500 12px Inter,system-ui,sans-serif';g.fillStyle=COL.mu;g.globalAlpha=.8;g.textAlign='right';g.textBaseline='bottom';
+    if(mv&&!s)return g.restore();g.fillText(s||'drag to turn ⟲',this.w-12,mv?this.h-46:this.h-10);g.restore();}
 }
 function stext(g,x,y,s,col,size=14,align='center',al=1){g.save();g.globalAlpha=al;g.shadowBlur=0;g.font=`600 ${size}px Inter,system-ui,sans-serif`;g.textAlign=align;g.textBaseline='middle';
   g.lineJoin='round';g.strokeStyle=COL.bg;g.lineWidth=4;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y);g.restore();}

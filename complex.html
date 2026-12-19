@@ -65,11 +65,13 @@
     background:radial-gradient(ellipse 75% 55% at 50% 100%,rgba(224,122,58,.16),rgba(226,85,63,.07) 45%,rgba(28,29,32,0) 80%),#202125;
     touch-action:pan-y;cursor:grab}
   canvas:active{cursor:grabbing}
-  canvas.play{touch-action:none;cursor:default}
+  canvas.play{touch-action:pan-y;cursor:default}
+  .viewB{position:absolute;right:10px;bottom:10px;z-index:2;display:none;font-size:.8rem;padding:4px 10px;opacity:.92}
   @media (max-width:820px){
     main{padding:12px}
     .chapter{display:block}
     .chapter .stick{position:sticky;top:0;height:50vh;height:50svh;z-index:3;margin:0 -12px;padding:6px 6px 8px;background:var(--bg)}
+    .viewB{right:16px;bottom:16px}
     .chapter .beats{position:relative;z-index:1;padding-bottom:30vh}
     .beat,.beat:first-child{min-height:64vh;min-height:64svh;align-items:flex-start;padding-top:3vh}
     .beat .card{opacity:1}
@@ -431,15 +433,22 @@ function fmtC(a,d=1){const e=0.5*Math.pow(10,-d);const re=Math.abs(a.re)<e?0:a.r
 class View{
   constructor(cv,o={}){
     this.cv=cv;this.ctx=cv.getContext('2d');this.ext=o.ext||4;this.D=o.D||14;this.uy=0;this.up=0;this.oyf=o.oyf||0;
-    this.drag=o.drag!==false;this.hint=o.hint!==false&&this.drag;this.onDown=null;this.onMove=null;this.onUp=null;
+    this.drag=o.drag!==false;this.hint=o.hint!==false&&this.drag;this.onDown=null;this.onMove=null;this.onUp=null;this.hit=null;
     new ResizeObserver(()=>this.resize()).observe(cv);this.resize();
     this.bind();
+    // phones cannot double-tap reliably: a small button resets the view
+    if(this.drag){const par=cv.parentElement;if(getComputedStyle(par).position==='static')par.style.position='relative';
+      const b=document.createElement('button');b.className='viewB';b.type='button';b.textContent='Reset view';b.style.display='none';
+      b.addEventListener('click',()=>{this.uy=0;this.up=0;this.dirty=true;b._on=false;b.style.display='none';});par.appendChild(b);this.viewB=b;}
   }
   resize(){const r=this.cv.getBoundingClientRect();this.w=Math.max(10,r.width);this.h=Math.max(10,r.height);
     this.dpr=Math.min(2,window.devicePixelRatio||1);this.cv.width=Math.round(this.w*this.dpr);this.cv.height=Math.round(this.h*this.dpr);this.dirty=true;}
   bind(){
     const cv=this.cv;let id=null,lx=0,ly=0,mode=null;
     const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+    // a touch that starts on a handle must not scroll the page
+    cv.addEventListener('touchstart',e=>{if(!this.hit||e.touches.length!==1)return;const r=cv.getBoundingClientRect(),t=e.touches[0];
+      if(this.hit(t.clientX-r.left,t.clientY-r.top))e.preventDefault();},{passive:false});
     cv.addEventListener('pointerdown',e=>{
       const [x,y]=pos(e);
       if(this.onDown&&this.onDown(x,y)){mode='hand';}else if(this.drag){mode='turn';}else return;
@@ -491,8 +500,8 @@ class View{
   pill(s,col,al=1){if(al<=0.01)return;const g=this.ctx;g.save();g.globalAlpha=al;g.font='600 14px Inter,system-ui,sans-serif';const tw=g.measureText(s).width;
     const x=this.w/2-tw/2-14,y=12,h=30;g.fillStyle=COL.card;g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.roundRect?g.roundRect(x,y,tw+28,h,15):g.rect(x,y,tw+28,h);g.fill();g.stroke();
     g.fillStyle=COL.ink;g.textAlign='center';g.textBaseline='middle';g.fillText(s,this.w/2,y+h/2+1);g.restore();}
-  hintText(){if(!this.hint)return;const g=this.ctx;g.save();g.font='500 12px Inter,system-ui,sans-serif';g.fillStyle=COL.mu;g.globalAlpha=.8;g.textAlign='right';g.textBaseline='bottom';
-    g.fillText((this.uy||this.up)?'double-tap to reset view':'drag to turn ⟲',this.w-12,this.h-10);g.restore();}
+  hintText(){const mv=!!(this.uy||this.up);if(this.viewB&&this.viewB._on!==mv){this.viewB._on=mv;this.viewB.style.display=mv?'block':'none';}if(!this.hint)return;const g=this.ctx;g.save();g.font='500 12px Inter,system-ui,sans-serif';g.fillStyle=COL.mu;g.globalAlpha=.8;g.textAlign='right';g.textBaseline='bottom';
+    if(!mv)g.fillText('drag to turn ⟲',this.w-12,this.h-10);g.restore();}
 }
 
 /* ---------- shared shapes ---------- */
@@ -724,6 +733,7 @@ function addPlay(v,draw,anim=false){const pl={v,draw,vis:false,anim};new Interse
   const v=new View(document.getElementById('pgPlane'),{ext:4.2,drag:false});
   let z=C(1.6,1.2),w=C(.8,.9),grab=null;const conjBox=document.getElementById('pgConj'),out=document.getElementById('pgPlaneRead');
   const toW=(x,y)=>C((x-v.ox)/v.sc,-(y-v.oy)/v.sc);
+  v.hit=(x,y)=>{const m=toW(x,y);return Math.min(cabs(cadd(m,cs(z,-1))),cabs(cadd(m,cs(w,-1))))<=26/v.sc;};
   v.onDown=(x,y)=>{const m=toW(x,y);const dz=cabs(cadd(m,cs(z,-1))),dw=cabs(cadd(m,cs(w,-1)));const r=26/v.sc;
     if(Math.min(dz,dw)>r)return false;grab=dz<=dw?'z':'w';return true;};
   v.onMove=(x,y)=>{let m=toW(x,y);const L=cabs(m);if(L>3.9)m=cs(m,3.9/L);if(grab==='z')z=m;else w=m;};
@@ -754,6 +764,7 @@ function addPlay(v,draw,anim=false){const pl={v,draw,vis:false,anim};new Interse
   const vz=new View(document.getElementById('pgZ'),{ext:4.8,drag:false}),ve=new View(document.getElementById('pgEig'),{ext:9.5,drag:false});
   let z=C(3,-3),grab=false;const aS=document.getElementById('aS'),dS=document.getElementById('dS'),brk=document.getElementById('breakM');
   const toW=(x,y)=>C((x-vz.ox)/vz.sc,-(y-vz.oy)/vz.sc);
+  vz.hit=(x,y)=>cabs(cadd(toW(x,y),cs(z,-1)))<=30/vz.sc;
   vz.onDown=(x,y)=>{const m=toW(x,y);if(cabs(cadd(m,cs(z,-1)))>30/vz.sc)return false;grab=true;return true;};
   vz.onMove=(x,y)=>{let m=toW(x,y);const L=cabs(m);if(L>4.5)m=cs(m,4.5/L);z=m;ve.dirty=true;};
   vz.onUp=()=>{grab=false;};
