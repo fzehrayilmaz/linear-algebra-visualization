@@ -6,10 +6,11 @@ Interactive visual explainers for the linear algebra topics that
 **Live site:** https://fzehrayilmaz.github.io/linear-algebra-visualization
 
 ## Why
-I loved Essence of Linear Algebra, but while studying for my linear
-algebra course (Strang, *Linear Algebra and Its Applications*), some
-topics had no visual intuition at all. I couldn't picture them, so I
-built the pictures myself.
+Essence of Linear Algebra changed how I see math. It is the reason
+linear algebra became my favorite subject. But while studying for my
+course (Strang, *Linear Algebra and Its Applications*), some topics had
+no visual intuition at all. I couldn't picture them, so I built the
+pictures myself.
 
 ## Pages
 - **QR factorization: R is made of shadows.** Watch Gram-Schmidt build
@@ -31,5 +32,10 @@ The code was written with AI assistance (Claude).
 
 ## Feedback
 Found a mistake or have an idea? Please open an issue.
+
+## License
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): you are free
+to share and adapt this work, as long as you credit the author. See
+[LICENSE](LICENSE).
 
 — Zehra Yılmaz
