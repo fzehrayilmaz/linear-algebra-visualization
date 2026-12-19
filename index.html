@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Linear algebra, seen</title>
-<meta name="claude:search" content="Home page of an interactive linear algebra site. Dark cards link to visual pages on topics such as QR factorization and complex matrices, each card glowing in its topic's colors.">
+<meta name="claude:search" content="Home page of an interactive linear algebra site. Dark cards link to visual pages on topics such as QR factorization, complex matrices and least squares, each card glowing in its topic's colors.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -29,6 +29,10 @@
   .cx{background:#26272b;border-color:#6a3a2a;box-shadow:0 0 28px rgba(226,85,63,.20),0 0 60px rgba(224,122,58,.10)}
   .cx::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 120% at 85% 110%,rgba(224,122,58,.30),rgba(226,85,63,.16) 45%,transparent 80%)}
   .cx .tag{color:#e07a3a}
+  /* Least squares: burgundy with rose gold, copper and champagne */
+  .ls{background:#2b1219;border-color:#6e3242;box-shadow:0 0 28px rgba(232,160,168,.18),0 0 60px rgba(226,184,102,.10)}
+  .ls::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 120% at 85% 110%,rgba(201,132,90,.32),rgba(232,160,168,.16) 45%,transparent 80%)}
+  .ls .tag{color:#e2b866}
   .soon{opacity:.6}
   .soon .tag{color:var(--muted)}
   footer{color:var(--muted);font-size:.85rem;margin-top:40px}
@@ -47,6 +51,11 @@
     <a class="card cx" href="complex.html">
       <h2>Complex matrices</h2>
       <p>From symmetric to Hermitian, from orthogonal to unitary. Seeing 4 dimensions with clock hands.</p>
+      <span class="tag">Open →</span>
+    </a>
+    <a class="card ls" href="leastsquares.html">
+      <h2>Least squares</h2>
+      <p>No line goes through all the points. The best one is a shadow in 3D.</p>
       <span class="tag">Open →</span>
     </a>
   </div>

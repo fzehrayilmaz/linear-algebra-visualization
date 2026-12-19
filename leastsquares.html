@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Least squares: the best line is a shadow</title>
+<meta name="claude:search" content="Interactive, scroll-driven 3D page on projections and least squares (Strang 3.2–3.4). Three data points become one vector b in 3D, the columns build a plane, b's shadow p on that plane gives the best line, the error e is perpendicular to every column, the transpose appears as stacked dot products, the normal equations, linked 2D data and 3D projection views, the link to QR, and the left nullspace.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:dark;
+    --bg:#1e0b12; --card:#2b1219; --line:#4a2230; --ink:#f6ece6; --muted:#c9a9a6;
+    --gold:#e2b866; --rose:#e8a0a8; --cop:#c9845a; --mau:#b48ee0; --err:#ff5c75; --q1:#f7c9a8; --q2:#dcc6ff; --dim:#6b4150;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);line-height:1.6;font-size:17px;
+    background:radial-gradient(ellipse 90% 50% at 50% 0%,rgba(201,132,90,.10),rgba(30,11,18,0) 70%),var(--bg)}
+  main{max-width:1080px;margin:0 auto;padding:16px}
+  h1,h2,h3{font-family:Montserrat,Inter,system-ui,sans-serif;font-weight:700}
+  h1{font-size:2.1rem;line-height:1.2;margin:.6em 0 .2em}
+  h2{font-size:1.45rem;margin:2.2em 0 .4em;scroll-margin-top:12px}
+  h3{font-size:1.15rem;margin:1.6em 0 .4em}
+  .sub{color:var(--muted);margin-top:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+  .big-idea{border-color:#8a5a3c;font-size:1.06rem}
+  .note{color:var(--muted);font-size:.92rem}
+  .cg{color:var(--gold);font-weight:700} .cr{color:var(--rose);font-weight:700} .ce{color:var(--err);font-weight:700}
+  .cc{color:var(--cop);font-weight:700} .cm{color:var(--mau);font-weight:700} .cq1{color:var(--q1);font-weight:700} .cq2{color:var(--q2);font-weight:700} .cmu{color:var(--muted);font-weight:700}
+  em.term{font-style:normal;font-weight:600}
+  .home{display:inline-block;margin-top:14px;color:var(--muted);text-decoration:none;font-size:.92rem}
+  .home:hover{color:var(--ink)}
+  a{color:var(--gold)}
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+  .toc a{display:block;color:var(--ink);text-decoration:none;font-size:.88rem;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px}
+  .toc a:hover{border-color:var(--gold)}
+
+
+  /* stacked matrices and fractions */
+  .math{display:inline-flex;align-items:center;gap:.4em;flex-wrap:wrap;vertical-align:middle}
+  .mat{display:inline-grid;position:relative;padding:4px 12px;column-gap:16px;row-gap:2px;align-items:center;justify-items:center;vertical-align:middle;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:2px solid var(--ink)}
+  .mat::before{left:0;border-right:none}
+  .mat::after{right:0;border-left:none}
+  .m2{grid-template-columns:repeat(2,auto)} .m3{grid-template-columns:repeat(3,auto)} .m1{grid-template-columns:auto}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.2}
+  .frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+  .frac>span:last-child{padding:0 4px}
+  .eq{font-size:1.05rem;overflow-x:auto;padding:6px 0}
+  .tap{cursor:pointer;border-radius:6px;padding:0 4px;transition:background .2s}
+  .tap:hover,.tap.sel{background:rgba(226,184,102,.22)}
+
+  /* scroll-driven chapters */
+  .chapter{position:relative;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:28px;margin-top:10px}
+  .chapter .stick{grid-column:2;grid-row:1;position:sticky;top:8vh;height:84vh;align-self:start}
+  .chapter .beats{grid-column:1;grid-row:1;padding-bottom:20vh}
+  .beat{min-height:92vh;display:flex;align-items:center}
+  .beat:first-child{min-height:70vh}
+  .beat .card{width:100%;opacity:.4;transition:opacity .35s,border-color .35s;margin:0}
+  .beat.on .card{opacity:1;border-color:#8a5a3c}
+  .beat h3{margin-top:0}
+  canvas{display:block;width:100%;height:100%;border-radius:14px;border:1px solid var(--line);
+    background:radial-gradient(ellipse 75% 55% at 50% 100%,rgba(201,132,90,.20),rgba(232,160,168,.08) 45%,rgba(30,11,18,0) 80%),#241018;
+    touch-action:pan-y;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .resetB{position:absolute;right:10px;top:10px;z-index:2;display:none}
+  @media (max-width:820px){
+    main{padding:12px}
+    .chapter{display:block}
+    .chapter .stick{position:sticky;top:0;height:50vh;height:50svh;z-index:3;margin:0 -12px;padding:6px 6px 8px;background:var(--bg)}
+    .resetB{right:16px;top:16px}
+    .chapter .beats{position:relative;z-index:1;padding-bottom:30vh}
+    .beat,.beat:first-child{min-height:64vh;min-height:64svh;align-items:flex-start;padding-top:3vh}
+    .beat .card{opacity:1}
+  }
+
+  /* the transpose stage */
+  .stage{position:relative;width:100%;height:100%;border-radius:14px;border:1px solid var(--line);overflow:hidden;
+    background:radial-gradient(ellipse 75% 55% at 50% 100%,rgba(201,132,90,.16),rgba(30,11,18,0) 80%),#241018}
+  .sbox{position:absolute;left:50%;top:50%;width:420px;height:300px;transform-origin:center}
+  .tk{position:absolute;transform:translate(-50%,-50%);font:600 22px Inter,system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;will-change:left,top,opacity}
+  .tk.small{font-size:15px;font-weight:600;color:var(--muted)}
+  .tk.lab{font-family:Montserrat,Inter,sans-serif;font-size:24px}
+  .tb{position:absolute}
+  .tb::before,.tb::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:2px solid var(--ink)}
+  .tb::before{left:0;border-right:none}
+  .tb::after{right:0;border-left:none}
+
+  /* playground */
+  .pg{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  @media (max-width:760px){.pg{grid-template-columns:1fr}}
+  .pg canvas{height:auto;touch-action:pan-y}
+  #pgL{aspect-ratio:7/6;cursor:default}
+  #pgR{aspect-ratio:1/1}
+  .cap{color:var(--muted);font-size:.88rem;margin:6px 2px 0}
+  .slider-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+  .slider-row input[type=range]{flex:1;min-width:150px;accent-color:var(--gold);height:28px}
+  .read{font-variant-numeric:tabular-nums}
+  label.tog{display:inline-flex;align-items:center;gap:8px;cursor:pointer;margin:8px 16px 0 0;user-select:none}
+  label.tog input{width:20px;height:20px;accent-color:var(--gold)}
+  button{font:inherit;font-size:.95rem;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;cursor:pointer}
+  button:hover{border-color:var(--gold)}
+  button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,.tap:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  .steps{counter-reset:st;display:grid;gap:12px}
+  .step{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+  .step::before{counter-increment:st;content:counter(st);display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font-weight:700;font-size:.9rem}
+  .gloss{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.95rem}
+  .gloss b{white-space:nowrap}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:640px){.two{grid-template-columns:1fr}}
+  .two .card{margin:0}
+
+  /* quiz */
+  .q .opts{display:grid;gap:8px;margin-top:8px}
+  .q .opts button{text-align:left;padding:8px 12px}
+  .q .opts button.right{border-color:var(--gold);background:rgba(226,184,102,.14)}
+  .q .opts button.wrong{border-color:var(--err);background:rgba(255,92,117,.10)}
+  .q .why{display:none;margin-top:10px;border-left:3px solid var(--gold);padding-left:10px}
+  .q.done .why{display:block}
+  footer{color:var(--muted);font-size:.85rem;margin:40px 0 20px}
+</style>
+</head>
+<body>
+<main>
+
+<a class="home" href="index.html">← All topics</a>
+<h1>Least squares: the best line is a shadow</h1>
+<p class="sub">Three points that don't lie on a line, and the 3D picture that finds the best line anyway. Scroll, and the scenes play. Drag a scene to turn it.</p>
+
+
+<div class="card big-idea">
+  <b>The idea:</b> your data is one vector <span class="cg">b</span>. Every possible line is a point on a plane. The best line is the point of the plane closest to <span class="cg">b</span>: its <span class="cr">shadow p</span>. The <span class="ce">error e</span> drops straight down, at a right angle. Everything on this page follows from that right angle.
+</div>
+<ul class="toc">
+  <li><a href="#s1">1. The problem</a></li><li><a href="#s2">2. The shadow</a></li><li><a href="#s3">3. Right angles</a></li>
+  <li><a href="#s4">4. Transpose</a></li><li><a href="#s5">5. The equation</a></li><li><a href="#s6">6. Two views</a></li>
+  <li><a href="#s7">7. QR</a></li><li><a href="#s8">8. Where e lives</a></li><li><a href="#s9">9. Test yourself</a></li>
+</ul>
+
+<!-- ================= 1. THE PROBLEM ================= -->
+<h2 id="s1">1. The problem: no line fits</h2>
+<section class="chapter" data-scene="problem">
+  <div class="stick"><canvas aria-label="Three data points that are not on one line. Their heights fly onto three axes and become one vector b in 3D. Two columns build a plane, and b is not on it."></canvas></div>
+  <div class="beats">
+    <div class="beat"><div class="card">
+      <h3>Three points, one line?</h3>
+      <p>We measure three times. At time <b>t = −1</b> we get <b>1</b>. At <b>t = 1</b> we get <b>1</b>. At <b>t = 2</b> we get <b>3</b>.</p>
+      <p>We want a straight line through them: height = <b>C + D t</b> (C: where the line starts, D: its slope).</p>
+      <p>Watch the lines try. Each one misses at least one point. The <span class="ce">red gaps</span> are the misses.</p>
+      <p class="note">This is the example in Strang 3.3.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Write what we want</h3>
+      <p>"The line goes through point 1, point 2 and point 3" is three equations:</p>
+      <div class="eq"><div class="math">
+        <span class="mat m1"><span>C − D = <span class="cg">1</span></span><span>C + D = <span class="cg">1</span></span><span>C + 2D = <span class="cg">3</span></span></span>
+      </div></div>
+      <p>As a matrix, <b>A x = <span class="cg">b</span></b>:</p>
+      <div class="eq"><div class="math">
+        <span class="mat m2"><span class="cc">1</span><span class="cm">−1</span><span class="cc">1</span><span class="cm">1</span><span class="cc">1</span><span class="cm">2</span></span>
+        <span class="mat m1"><span>C</span><span>D</span></span> =
+        <span class="mat m1"><span class="cg">1</span><span class="cg">1</span><span class="cg">3</span></span>
+      </div></div>
+      <p>The <span class="cc">first column a₁</span> is all 1s: C lifts every point the same. The <span class="cm">second column a₂</span> holds the times: D tilts the line. <span class="cg">b</span> holds the three heights, drawn as gold bars.</p>
+      <p>Three equations, two unknowns. Too many demands.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Three heights are one vector</h3>
+      <p>Here is the key move. Forget the graph for a moment. The three heights are three numbers, so they are <b>one vector in 3D</b>:</p>
+      <div class="eq"><div class="math"><span class="cg">b</span> = <span class="mat m1"><span class="cg">1</span><span class="cg">1</span><span class="cg">3</span></span></div></div>
+      <p>Each bar flies onto its own axis: height of point 1 on the first axis, point 2 on the second, point 3 on the third.</p>
+      <p class="note">One axis per measurement. With 3 points we are in 3D, so we can draw it.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Every line is a point on a plane</h3>
+      <p>Pick any C and D. Then <b>A x = C <span class="cc">a₁</span> + D <span class="cm">a₂</span></b> is the three heights of that line at our three times.</p>
+      <p>All these combinations fill a flat <b>plane</b> through the origin: the <em class="term">column space</em> (all combinations of the columns).</p>
+      <p>Each crossing of the grid is one choice of (C, D), so one line. The little graph shows the line for the moving point.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3><span class="cg">b</span> is not on the plane</h3>
+      <p>Turn the plane edge-on, and you see it: <span class="cg">b</span> sticks out.</p>
+      <p>No choice of C and D lands exactly on <span class="cg">b</span>. That is what "<b>A x = b has no solution</b>" looks like.</p>
+      <p>So we ask a softer question: <b>which point of the plane is closest to <span class="cg">b</span>?</b></p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= 2. THE SHADOW ================= -->
+<h2 id="s2">2. The shadow</h2>
+<section class="chapter" data-scene="shadow">
+  <div class="stick"><button class="resetB">Reset b</button><canvas aria-label="b drops straight down onto the plane. The landing point is the shadow p, and the red error e is perpendicular to the plane."></canvas></div>
+  <div class="beats">
+    <div class="beat"><div class="card">
+      <h3>Drop it straight down</h3>
+      <p>Shine a light straight down onto the plane. <span class="cg">b</span> casts a shadow: the point <span class="cr">p</span> (p: the <em class="term">projection</em> of b).</p>
+      <p>The leftover piece is the <span class="ce">error</span>:</p>
+      <div class="eq"><div class="math"><span class="ce">e</span> = <span class="cg">b</span> − <span class="cr">p</span></div></div>
+      <p><span class="ce">e</span> meets the plane at a <b>right angle</b>.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Why straight down is shortest</h3>
+      <p>Try any other point of the plane, the <b>white dot</b>. The path from <span class="cg">b</span> to it is the long side of a right triangle.</p>
+      <p>The short sides are <span class="ce">e</span> and the step from <span class="cr">p</span> to the dot. So (Pythagoras):</p>
+      <p class="eq">distance² = <span class="ce">e</span>-length² + step²</p>
+      <p>The step only adds. The distance is smallest when the step is zero: at <span class="cr">p</span>.</p>
+      <p><b>Why "least squares"?</b> The length² of <span class="ce">e</span> is <b>e₁² + e₂² + e₃²</b>. Shortest <span class="ce">e</span> = least sum of squares.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Your turn: drag b</h3>
+      <p>Drag the tip of <span class="cg">b</span>. Drag empty space to turn the scene.</p>
+      <p><span class="cr">p</span> follows, and <span class="ce">e</span> always drops straight down.</p>
+      <p>The small graph is the same thing seen as data: the 3 numbers in <span class="cg">b</span> are the point heights. The <span class="cr">rose line</span> is the best line. Its heights at the three times are the 3 numbers in <span class="cr">p</span>. The <span class="ce">red gaps</span> are the 3 numbers in <span class="ce">e</span>.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= 3. RIGHT ANGLES ================= -->
+<h2 id="s3">3. Perpendicular to the plane = perpendicular to each column</h2>
+<section class="chapter" data-scene="perp">
+  <div class="stick"><button class="resetB">Reset b</button><canvas aria-label="Copies of the columns a1 and a2 slide over to the shadow point. e makes a right angle with both. Their dot products with e stay zero."></canvas></div>
+  <div class="beats">
+    <div class="beat"><div class="card">
+      <h3>Two checks are enough</h3>
+      <p>"<span class="ce">e</span> is perpendicular to the plane" sounds like infinitely many checks: one for every arrow in the plane.</p>
+      <p>But every arrow in the plane is a mix of <span class="cc">a₁</span> and <span class="cm">a₂</span>. So two checks are enough: <span class="ce">e</span> ⟂ <span class="cc">a₁</span> and <span class="ce">e</span> ⟂ <span class="cm">a₂</span>.</p>
+      <p class="note">The scene slides copies of the columns over to <span class="cr">p</span>, so you can see both right angles.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>As dot products</h3>
+      <p>Perpendicular means the dot product is zero:</p>
+      <div class="eq"><span class="cc">a₁</span> · <span class="ce">e</span> = 0 &nbsp;&nbsp;and&nbsp;&nbsp; <span class="cm">a₂</span> · <span class="ce">e</span> = 0</div>
+      <p>The numbers in the corner are live. Drag <span class="cg">b</span> anywhere. Both stay 0.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Only the shadow does this</h3>
+      <p>Now the scene uses a wrong point instead of <span class="cr">p</span>. The new gap (dashed) is tilted.</p>
+      <p>Both dot products stop being 0. So the two equations are not just true for <span class="cr">p</span>. They <b>pick out</b> <span class="cr">p</span>. That's how we will find it.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>What the zeros say about data</h3>
+      <p><span class="cc">a₁</span> is (1, 1, 1). So <span class="cc">a₁</span> · <span class="ce">e</span> = 0 says:</p>
+      <p class="eq"><span class="ce">e₁ + e₂ + e₃</span> = 0</p>
+      <p>The gaps above the line and below the line <b>cancel out</b>. The best line runs through the middle of the data.</p>
+      <p><span class="cm">a₂</span> holds the times. So <span class="cm">a₂</span> · <span class="ce">e</span> = 0 says the gaps also cancel when each one is weighted by its time. That stops the line from tilting too much or too little.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= 4. TRANSPOSE ================= -->
+<h2 id="s4">4. The big moment: two dot products become one matrix</h2>
+<section class="chapter" data-scene="stage">
+  <div class="stick"><div class="stage" aria-label="The two dot products a1·e = 0 and a2·e = 0. Each column turns on its side into a row, the rows stack into one matrix, and that matrix is named A transpose."><div class="sbox"></div></div></div>
+  <div class="beats">
+    <div class="beat"><div class="card">
+      <h3>Two equations, one e</h3>
+      <p>We have two dot products, both equal to zero. Both use the same <span class="ce">e</span>.</p>
+      <p>Let's write them the way a matrix likes them.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Lay the column down</h3>
+      <p>A dot product multiplies matching entries and adds:</p>
+      <p class="eq"><span class="cc">1</span>·<span class="ce">e₁</span> + <span class="cc">1</span>·<span class="ce">e₂</span> + <span class="cc">1</span>·<span class="ce">e₃</span></p>
+      <p>That is exactly "row times column". So lay <span class="cc">a₁</span> on its side as a row, and leave <span class="ce">e</span> standing. Same for <span class="cm">a₂</span>.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Stack the rows</h3>
+      <p>Both rows multiply the same <span class="ce">e</span>. So stack them into one matrix, and stack the two zeros too.</p>
+      <p>One matrix times <span class="ce">e</span> gives both dot products at once.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Its name: A transpose</h3>
+      <p>Look at that matrix. Its rows are the columns of A:</p>
+      <div class="eq"><div class="math">A = <span class="mat m2"><span class="cc">1</span><span class="cm">−1</span><span class="cc">1</span><span class="cm">1</span><span class="cc">1</span><span class="cm">2</span></span></div></div>
+      <p>This is <b>Aᵀ</b> (A transpose): <b>A with its columns laid down as rows</b>.</p>
+      <div class="card" style="border-color:var(--gold);margin:10px 0 0">
+        <b>Aᵀ<span class="ce">e</span> = 0</b> is short for "<span class="ce">e</span> dotted with every column of A is 0". That is all a transpose is doing here.
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= 5. NORMAL EQUATIONS ================= -->
+<h2 id="s5">5. From Aᵀe = 0 to the equation for the best line</h2>
+<p>We still don't know <span class="cr">p</span>. But we know it is A times some best numbers. Call them <b>x̂</b> (x-hat: the best C and D). Three short steps:</p>
+<div class="card"><div class="steps">
+  <div class="step"><div><p style="margin-top:0">The error is data minus shadow:</p>
+    <div class="eq"><span class="ce">e</span> = <span class="cg">b</span> − <span class="cr">A x̂</span></div>
+    <div class="gloss note"><b class="cg">b</b><span>the measured heights</span><b class="cr">A x̂</b><span>= p, the heights of the best line</span><b>x̂</b><span>the unknown best (C, D)</span></div></div></div>
+  <div class="step"><div><p style="margin-top:0">Put it into Aᵀ<span class="ce">e</span> = 0:</p>
+    <div class="eq">Aᵀ(<span class="cg">b</span> − A x̂) = 0</div></div></div>
+  <div class="step"><div><p style="margin-top:0">Multiply out and move one part across:</p>
+    <div class="eq" style="font-size:1.25rem"><b>AᵀA x̂ = Aᵀ<span class="cg">b</span></b></div>
+    <p class="note" style="margin-bottom:0">These are the <em class="term">normal equations</em> ("normal" is an old word for perpendicular). They are just "e is perpendicular to every column", written out.</p></div></div>
+</div></div>
+
+<h3>What AᵀA and Aᵀb really are</h3>
+<p>Each row of Aᵀ is a column of A. So every entry is a dot product. Tap an entry to see which one.</p>
+<div class="card">
+  <div class="eq"><div class="math">
+    AᵀA = <span class="mat m2" id="ata"><span class="tap" tabindex="0" data-i="11">3</span><span class="tap" tabindex="0" data-i="12">2</span><span class="tap" tabindex="0" data-i="21">2</span><span class="tap" tabindex="0" data-i="22">6</span></span>
+    &nbsp;&nbsp; Aᵀ<span class="cg">b</span> = <span class="mat m1" id="atb"><span class="tap" tabindex="0" data-i="1b">5</span><span class="tap" tabindex="0" data-i="2b">6</span></span>
+  </div></div>
+  <p id="ataRead" class="read" style="min-height:3.2em">AᵀA is a 2 by 2 table: how the columns line up with each other. Aᵀb: how each column lines up with b.</p>
+</div>
+<p>So the normal equations for our three points are two equations in two unknowns:</p>
+<div class="eq"><div class="math">
+  <span class="mat m2"><span>3</span><span>2</span><span>2</span><span>6</span></span>
+  <span class="mat m1"><span>C</span><span>D</span></span> =
+  <span class="mat m1"><span class="cg">5</span><span class="cg">6</span></span>
+  &nbsp;gives&nbsp;
+  C = <span class="frac"><span>9</span><span>7</span></span>, &nbsp; D = <span class="frac"><span>4</span><span>7</span></span>
+</div></div>
+<p>The best line is <b>height = <span class="frac"><span>9</span><span>7</span></span> + <span class="frac"><span>4</span><span>7</span></span> t</b>. Its heights, and the gaps:</p>
+<div class="eq"><div class="math">
+  <span class="cr">p</span> = <span class="mat m1"><span class="cr"><span class="frac"><span>5</span><span>7</span></span></span><span class="cr"><span class="frac"><span>13</span><span>7</span></span></span><span class="cr"><span class="frac"><span>17</span><span>7</span></span></span></span>
+  &nbsp;&nbsp; <span class="ce">e</span> = <span class="cg">b</span> − <span class="cr">p</span> = <span class="mat m1"><span class="ce"><span class="frac"><span>2</span><span>7</span></span></span><span class="ce"><span class="frac"><span>−6</span><span>7</span></span></span><span class="ce"><span class="frac"><span>4</span><span>7</span></span></span></span>
+</div></div>
+<p class="note">Check: e₁ + e₂ + e₃ = 0, and −e₁ + e₂ + 2e₃ = 0. Both right angles hold.</p>
+
+<div class="two">
+  <div class="card">
+    <h3 style="margin-top:0">Only one column? </h3>
+    <p>This is where Strang starts (3.2). With one column <b>a</b>, AᵀA is one number, <b>a · a</b>, and the equation solves at once:</p>
+    <div class="eq"><div class="math">x̂ = <span class="frac"><span>a · <span class="cg">b</span></span><span>a · a</span></span></div></div>
+    <p>Fit a <b>flat</b> line to our data: a = (1, 1, 1). Then <span style="white-space:nowrap">x̂ = <span class="frac"><span>1 + 1 + 3</span><span>3</span></span> = <span class="frac"><span>5</span><span>3</span></span>.</span> The best flat line is the <b>average</b>. The average is a shadow!</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">The shadow machine</h3>
+    <p>Solve for x̂, multiply by A, and you get <span class="cr">p</span> from <span class="cg">b</span> in one matrix:</p>
+    <div class="eq">P = A (AᵀA)<sup>−1</sup> Aᵀ &nbsp;&nbsp;so&nbsp;&nbsp; <span class="cr">p</span> = P<span class="cg">b</span></div>
+    <p class="note">((AᵀA)<sup>−1</sup>: the inverse, the "undo" of AᵀA.)</p>
+    <p>Do it twice and nothing changes: <b>P P = P</b>. The shadow of a shadow is itself.</p>
+  </div>
+</div>
+
+<!-- ================= 6. TWO VIEWS ================= -->
+<h2 id="s6">6. Two views of one problem</h2>
+<p>Left: the data and the line. Right: the same data as <span class="cg">b</span> in 3D. They are connected.</p>
+<p>Drag a point <b>up or down</b>: its height changes, so <span class="cg">b</span> moves along that point's axis. Drag it <b>sideways</b>: its time changes, so column <span class="cm">a₂</span> changes and the whole plane tilts.</p>
+<div class="pg">
+  <div><canvas id="pgL" aria-label="Data points and the best line. Drag points. Red squares show the squared errors."></canvas><p class="cap">Data: drag the gold points.</p></div>
+  <div><canvas id="pgR" aria-label="The same data as a vector b in 3D, with its shadow on the column plane. Drag to turn."></canvas><p class="cap">3D: drag to turn.</p></div>
+</div>
+<div>
+  <label class="tog"><input type="checkbox" id="sqT" checked> Show the squares</label>
+  <label class="tog"><input type="checkbox" id="userT"> Try your own line</label>
+  <button id="pgReset" style="margin-top:8px">Reset points</button>
+</div>
+<div id="userBox" style="display:none">
+  <div class="slider-row"><span style="min-width:70px">C <span class="note">(start)</span></span><input type="range" id="sC" min="-3" max="4" step="0.01" value="0.5"><span class="read" id="sCv"></span></div>
+  <div class="slider-row"><span style="min-width:70px">D <span class="note">(slope)</span></span><input type="range" id="sD" min="-2" max="3" step="0.01" value="1.2"><span class="read" id="sDv"></span></div>
+</div>
+<div class="card read" id="pgRead"></div>
+<p class="note">Each red square has side = one gap, so its area = gap². Their total area is e₁² + e₂² + e₃² = the squared length of <span class="ce">e</span> in 3D. The best line makes the total area as small as possible. That is the "least squares".</p>
+<p class="note">With 10 points, b lives in 10D and we can't draw it. The plane is still a plane (2 columns), and e still drops at a right angle. The algebra doesn't care how many points.</p>
+
+<!-- ================= 7. QR ================= -->
+<h2 id="s7">7. When the columns are perpendicular: the QR link</h2>
+<section class="chapter" data-scene="qr">
+  <div class="stick"><button class="resetB">Reset b</button><canvas aria-label="With tilted columns, the coordinates of p are not shadows. After straightening the axes into perpendicular unit vectors q1 and q2, b's shadows on each axis add up to p."></canvas></div>
+  <div class="beats">
+    <div class="beat"><div class="card">
+      <h3>Tilted axes tangle C and D</h3>
+      <p><span class="cc">a₁</span> and <span class="cm">a₂</span> are not perpendicular (<span class="cc">a₁</span> · <span class="cm">a₂</span> = 2, the off-diagonal of AᵀA). So C and D are tangled: you must solve both equations together.</p>
+      <p>See it: to reach <span class="cr">p</span> you walk C steps along <span class="cc">a₁</span>, then D steps along <span class="cm">a₂</span> (dashed path). But the <b>shadow</b> of <span class="cg">b</span> on the <span class="cc">a₁</span> line lands somewhere else (white mark). With tilted axes, <b>coordinates are not shadows</b>.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Straighten the axes</h3>
+      <p>Gram-Schmidt, inside the plane: take <span class="cm">a₂</span>, remove its shadow on <span class="cc">a₁</span>. What's left is perpendicular to <span class="cc">a₁</span>. Then make both length 1: <span class="cq1">q₁</span> and <span class="cq2">q₂</span>.</p>
+      <p>In data words, removing the shadow on (1, 1, 1) = <b>subtracting the average time</b>. Times −1, 1, 2 have average <span class="frac"><span>2</span><span>3</span></span>. Strang's trick of "centering the times" is this Gram-Schmidt step.</p>
+      <p>Same plane. Same <span class="cr">p</span>. Only the axes changed.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Now shadows are coordinates</h3>
+      <p>Drop <span class="cg">b</span> onto the <span class="cq1">q₁</span> line and onto the <span class="cq2">q₂</span> line separately. Two simple shadows:</p>
+      <p class="eq"><span class="cq1">q₁</span> · <span class="cg">b</span> &nbsp;and&nbsp; <span class="cq2">q₂</span> · <span class="cg">b</span></p>
+      <p>Because the axes are perpendicular, the two shadows add up to exactly <span class="cr">p</span>. No equations to solve.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>That's why QR helps</h3>
+      <p>Put <span class="cq1">q₁</span>, <span class="cq2">q₂</span> as the columns of Q. Then QᵀQ is the table of their dot products: 1s on the diagonal (length 1), 0s off it (perpendicular). It is the <b>identity matrix</b> I.</p>
+      <p>So the normal equations shrink to <b>x̂ = Qᵀ<span class="cg">b</span></b>: just the shadows of <span class="cg">b</span> on the q's.</p>
+      <p>For the original A, write A = QR. The equations become <b>R x̂ = Qᵀ<span class="cg">b</span></b>, and R is triangular, so it solves from the bottom up. On the <a href="qr.html">QR page</a> you saw that <b>R is shadows</b>: the shadows of the columns on the q's. Here the right side is the shadows of <span class="cg">b</span> on the same q's.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= 8. LEFT NULLSPACE ================= -->
+<h2 id="s8">8. Where e lives: the left nullspace</h2>
+<section class="chapter" data-scene="lns">
+  <div class="stick"><button class="resetB">Reset b</button><canvas aria-label="The line perpendicular to the plane through the origin. Every error e, moved to the origin, lies on that line."></canvas></div>
+  <div class="beats">
+    <div class="beat"><div class="card">
+      <h3>A home for every e</h3>
+      <p>Aᵀ<span class="ce">e</span> = 0 says <span class="ce">e</span> is in the <em class="term">nullspace</em> of Aᵀ (all vectors that Aᵀ sends to 0). Strang calls it the <em class="term">left nullspace</em> of A.</p>
+      <p>Here it is the <span class="ce">red line</span> through the origin, perpendicular to the plane. Slide <span class="ce">e</span> back to the origin: it lies on that line.</p>
+    </div></div>
+    <div class="beat"><div class="card">
+      <h3>Any b splits in two</h3>
+      <p>Now <span class="cg">b</span> wanders. Every time, it splits into two perpendicular pieces:</p>
+      <p class="eq"><span class="cg">b</span> = <span class="cr">p</span> + <span class="ce">e</span></p>
+      <p><span class="cr">p</span> in the column space (the plane), <span class="ce">e</span> in the left nullspace (the line). Together they fill all of 3D.</p>
+      <p class="note">These are two of the four fundamental subspaces. They are always perpendicular partners.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ================= 9. QUIZ ================= -->
+<h2 id="s9">9. Test yourself </h2>
+<p>Pick an answer. The explanation opens after you choose.</p>
+<div id="quiz"></div>
+
+<footer>Follows Gilbert Strang, <i>Linear Algebra and Its Applications</i>, sections 3.2, 3.3 and 3.4. &nbsp;<a href="index.html">← All topics</a></footer>
+</main>
+
+<script>
+"use strict";
+/* ---------- colors and small math ---------- */
+const COL={bg:'#241018',card:'#2b1219',line:'#4a2230',ink:'#f6ece6',mu:'#c9a9a6',dim:'#6b4150',
+  gold:'#e2b866',rose:'#e8a0a8',cop:'#c9845a',mau:'#b48ee0',err:'#ff5c75',q1:'#f7c9a8',q2:'#dcc6ff',white:'#fbf4ef'};
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=t=>t*t*(3-2*t);
+const seg=(p,i,a,b)=>clamp((p-i-a)/(b-a));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const vl=(a,b,t)=>add(a,mul(sub(b,a),t));
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const len=a=>Math.hypot(a[0],a[1],a[2]);
+const norm=a=>mul(a,1/len(a));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function fmt(x,d=2){if(Math.abs(x)<0.5*Math.pow(10,-d))x=0;const s=x.toFixed(d);return s.replace('-','−');}
+const vfmt=(v,d=2)=>'('+v.map(x=>fmt(x,d)).join(', ')+')';
+
+/* ---------- the example (Strang 3.3, Example 2) ---------- */
+const T0=[-1,1,2], B0=[1,1,3];
+const A1=[1,1,1], A2=[-1,1,2];
+let B=[...B0];                       // live b, shared by the 3D chapters
+function solve(a1,a2,b){
+  const g11=dot(a1,a1),g12=dot(a1,a2),g22=dot(a2,a2),r1=dot(a1,b),r2=dot(a2,b),det=g11*g22-g12*g12;
+  if(Math.abs(det)<1e-6)return null;
+  const C=(r1*g22-r2*g12)/det,D=(g11*r2-g12*r1)/det,p=add(mul(a1,C),mul(a2,D));
+  return {C,D,p,e:sub(b,p)};
+}
+function basis(a1,a2){const u1=norm(a1),u2=norm(sub(a2,mul(u1,dot(a2,u1))));return {u1,u2,n:norm(cross(a1,a2))};}
+
+/* ---------- 3D view on a canvas (math coords: axis 3 is up) ---------- */
+class View{
+  constructor(cv,o={}){
+    this.cv=cv;this.ctx=cv.getContext('2d');this.ext=o.ext||4;this.D=o.D||16;this.uy=0;this.up=0;this.oyf=o.oyf||0;
+    this.hint=o.hint!==false;this.target=o.target||null;this.onDown=null;this.onMove=null;this.onUp=null;this.hit=null;this.sparkle=o.sparkle!==false;
+    new ResizeObserver(()=>this.resize()).observe(cv);this.resize();this.bind();
+  }
+  resize(){const r=this.cv.getBoundingClientRect();this.w=Math.max(10,r.width);this.h=Math.max(10,r.height);
+    this.dpr=Math.min(2,window.devicePixelRatio||1);this.cv.width=Math.round(this.w*this.dpr);this.cv.height=Math.round(this.h*this.dpr);this.dirty=true;}
+  bind(){
+    const cv=this.cv;let id=null,lx=0,ly=0,mode=null;
+    const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+    // a touch that starts on a handle must not scroll the page
+    cv.addEventListener('touchstart',e=>{if(!this.hit||e.touches.length!==1)return;const r=cv.getBoundingClientRect(),t=e.touches[0];
+      if(this.hit(t.clientX-r.left,t.clientY-r.top))e.preventDefault();},{passive:false});
+    cv.addEventListener('pointerdown',e=>{
+      const [x,y]=pos(e);
+      if(this.onDown&&this.onDown(x,y)){mode='hand';}else if(this.turn!==false){mode='turn';}else return;
+      id=e.pointerId;lx=e.clientX;ly=e.clientY;try{cv.setPointerCapture(id);}catch(_){}
+      this.dirty=true;
+    });
+    cv.addEventListener('pointermove',e=>{
+      if(e.pointerId!==id){if(this.onHover){const [x,y]=pos(e);this.onHover(x,y);}return;}
+      const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
+      if(mode==='hand'){const [x,y]=pos(e);this.onMove&&this.onMove(x,y,dx,dy);}
+      else{this.uy+=dx*0.009;if(e.pointerType==='mouse')this.up=clamp(this.up+dy*0.007,-1.2,1.2);}
+      this.dirty=true;
+    });
+    const end=e=>{if(e.pointerId!==id)return;id=null;if(mode==='hand'&&this.onUp)this.onUp();mode=null;this.dirty=true;};
+    cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+    cv.addEventListener('dblclick',()=>{this.uy=0;this.up=0;this.dirty=true;});
+  }
+  begin(yaw,pitch){
+    const g=this.ctx;g.setTransform(this.dpr,0,0,this.dpr,0,0);g.clearRect(0,0,this.w,this.h);
+    this.yaw=yaw+this.uy;this.pitch=clamp(pitch+this.up,-1.45,1.45);
+    this.cy_=Math.cos(this.yaw);this.sy_=Math.sin(this.yaw);this.cp=Math.cos(this.pitch);this.sp=Math.sin(this.pitch);
+    this.sc=Math.min(this.w,this.h)*0.5/this.ext;this.ox=this.w/2;this.oy=this.h/2+this.oyf*this.h;
+    if(this.target){const q=this.P(this.target);this.ox+=this.w/2-q[0];this.oy+=this.h/2+this.oyf*this.h-q[1];}
+    if(this.sparkle)drawSparkles(this);
+  }
+  // math (x1,x2,x3) -> world (x1, x3, -x2): the 3rd coordinate points up
+  P(m){const x=m[0],y=m[2],z=-m[1];
+    const x1=x*this.cy_+z*this.sy_,z1=-x*this.sy_+z*this.cy_;
+    const y2=y*this.cp-z1*this.sp,z2=y*this.sp+z1*this.cp;const s=this.sc*this.D/(this.D-z2);
+    return [this.ox+x1*s,this.oy-y2*s,z2,s];}
+  // screen drag (dx,dy) at depth of point m -> math displacement
+  unproject(dx,dy,m){const s=this.P(m)[3];
+    const R=[this.cy_,0,this.sy_],U=[this.sp*this.sy_,this.cp,-this.sp*this.cy_];
+    const w=[(dx*R[0]-dy*U[0])/s,(dx*R[1]-dy*U[1])/s,(dx*R[2]-dy*U[2])/s];
+    return [w[0],-w[2],w[1]];}
+  glow(col,b){const g=this.ctx;if(b>0){g.shadowColor=col;g.shadowBlur=b*this.dpr;}else{g.shadowBlur=0;}}
+  line(a,b,col,w=2,al=1,dash=null,gl=0){if(al<=0.01)return;const g=this.ctx,A=this.P(a),B=this.P(b);
+    g.save();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';if(dash)g.setLineDash(dash);this.glow(col,gl);
+    g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke();g.restore();}
+  poly(pts,col,w=2,al=1,closed=false,gl=0,dash=null){if(al<=0.01)return;const g=this.ctx;g.save();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';
+    if(dash)g.setLineDash(dash);this.glow(col,gl);g.beginPath();pts.forEach((p,i)=>{const q=this.P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});if(closed)g.closePath();g.stroke();g.restore();}
+  fillPoly(pts,col,al){if(al<=0.005)return;const g=this.ctx;g.save();g.globalAlpha=al;g.fillStyle=col;g.beginPath();pts.forEach((p,i)=>{const q=this.P(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();g.fill();g.restore();}
+  arrow(a,b,col,w=3,gl=0,al=1,dash=null){if(al<=0.01)return;const g=this.ctx,A=this.P(a),B=this.P(b);
+    const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<1)return;const ux=dx/L,uy=dy/L,hs=Math.min(13,L*0.45)+w;
+    g.save();g.globalAlpha=al;g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.lineCap='round';this.glow(col,gl);
+    if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0]-ux*hs*0.7,B[1]-uy*hs*0.7);g.stroke();g.setLineDash([]);
+    g.beginPath();g.moveTo(B[0],B[1]);g.lineTo(B[0]-ux*hs-uy*hs*0.45,B[1]-uy*hs+ux*hs*0.45);g.lineTo(B[0]-ux*hs+uy*hs*0.45,B[1]-uy*hs-ux*hs*0.45);g.closePath();g.fill();g.restore();}
+  dot(p,col,r=5,gl=0,al=1){if(al<=0.01)return;const g=this.ctx,q=this.P(p);g.save();g.globalAlpha=al;g.fillStyle=col;this.glow(col,gl);g.beginPath();g.arc(q[0],q[1],r,0,7);g.fill();g.restore();}
+  ring(p,col,r=9,al=1){if(al<=0.01)return;const g=this.ctx,q=this.P(p);g.save();g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=1.6;g.beginPath();g.arc(q[0],q[1],r,0,7);g.stroke();g.restore();}
+  text(p,s,col,dx=0,dy=0,size=14,align='center',al=1){if(al<=0.01)return;const q=this.P(p);stext(this.ctx,q[0]+dx,q[1]+dy,s,col,size,align,al);}
+  pill(s,col,al=1){if(al<=0.01)return;const g=this.ctx;g.save();g.globalAlpha=al;g.font='600 14px Inter,system-ui,sans-serif';const tw=g.measureText(s).width;
+    const x=this.w/2-tw/2-14,y=12,h=30;g.fillStyle=COL.card;g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.roundRect?g.roundRect(x,y,tw+28,h,15):g.rect(x,y,tw+28,h);g.fill();g.stroke();
+    g.fillStyle=COL.ink;g.textAlign='center';g.textBaseline='middle';g.fillText(s,this.w/2,y+h/2+1);g.restore();}
+  hintText(s){if(!this.hint)return;const g=this.ctx;g.save();g.font='500 12px Inter,system-ui,sans-serif';g.fillStyle=COL.mu;g.globalAlpha=.8;g.textAlign='right';g.textBaseline='bottom';
+    g.fillText(s||((this.uy||this.up)?'double-tap to reset view':'drag to turn ⟲'),this.w-12,this.h-10);g.restore();}
+}
+function stext(g,x,y,s,col,size=14,align='center',al=1){g.save();g.globalAlpha=al;g.shadowBlur=0;g.font=`600 ${size}px Inter,system-ui,sans-serif`;g.textAlign=align;g.textBaseline='middle';
+  g.lineJoin='round';g.strokeStyle=COL.bg;g.lineWidth=4;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y);g.restore();}
+// gold dust in the background (static, faint)
+const DUST=(()=>{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:46},()=>[r(),r(),r()]);})();
+function drawSparkles(v){const g=v.ctx;g.save();g.fillStyle=COL.gold;
+  for(const [a,b,c] of DUST){g.globalAlpha=.08+.22*c*c;g.beginPath();g.arc(a*v.w,b*v.h,.6+1.1*c,0,7);g.fill();}g.restore();}
+// a panel of colored text rows, top-left (rows = [[text,color],...])
+function panel(v,rows,al=1,x=10,y=10){if(al<=0.01||!rows.length)return;const g=v.ctx,fs=v.w<420?12.5:14,lh=fs*1.55;g.save();g.globalAlpha=al;g.font=`600 ${fs}px Inter,system-ui,sans-serif`;
+  let W=0;rows.forEach(r=>{let w=0;r.forEach(([t])=>w+=g.measureText(t).width);W=Math.max(W,w);});
+  g.fillStyle='rgba(43,18,25,.88)';g.strokeStyle=COL.line;g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(x,y,W+20,rows.length*lh+12,10):g.rect(x,y,W+20,rows.length*lh+12);g.fill();g.stroke();
+  g.textBaseline='middle';rows.forEach((r,i)=>{let xx=x+10;r.forEach(([t,c])=>{g.fillStyle=c||COL.ink;g.fillText(t,xx,y+6+lh*(i+.5));xx+=g.measureText(t).width;});});g.restore();}
+function rightAt(v,P0,d1,d2,s,col,al){if(al<=0.01)return;d1=norm(d1);d2=norm(d2);v.poly([add(P0,mul(d1,s)),add(P0,add(mul(d1,s),mul(d2,s))),add(P0,mul(d2,s))],col,1.6,al);}
+function circlePts(c,r,u,w,n=72){const out=[];for(let i=0;i<=n;i++){const t=2*Math.PI*i/n;out.push(add(c,add(mul(u,r*Math.cos(t)),mul(w,r*Math.sin(t)))));}return out;}
+function clipLine(P0,d,R){const a=dot(d,d),b=2*dot(P0,d),c=dot(P0,P0)-R*R,D=b*b-4*a*c;if(D<=0)return null;const s=Math.sqrt(D);return [(-b-s)/(2*a),(-b+s)/(2*a)];}
+// the column plane: a glowing disk with a grid of (C, D) choices
+function drawPlane(v,a1,a2,al=1,R=3.3,gridAl=1){if(al<=0.01)return;const {u1,u2}=basis(a1,a2);
+  const rim=circlePts([0,0,0],R,u1,u2);v.fillPoly(rim,COL.cop,.10*al);
+  for(let k=-6;k<=6;k++){
+    const P1=mul(a1,k),r1=clipLine(P1,a2,R);if(r1)v.line(add(P1,mul(a2,r1[0])),add(P1,mul(a2,r1[1])),COL.mau,1,.22*al*gridAl);
+    const P2=mul(a2,k),r2=clipLine(P2,a1,R);if(r2)v.line(add(P2,mul(a1,r2[0])),add(P2,mul(a1,r2[1])),COL.cop,1,.26*al*gridAl);}
+  v.poly(rim,COL.cop,1.6,.55*al,true,10);
+  v.text(add(mul(u1,R*.72),mul(u2,-R*.72)),'column space',COL.cop,0,0,12,'center',.85*al);
+}
+function axisLabel(v,m,s,col,al){if(al<=0.01)return;const q=v.P(m);stext(v.ctx,clamp(q[0],34,v.w-34),clamp(q[1],14,v.h-14),s,col,11.5,'center',al);}
+function axes3(v,L,al=.4,labels=true){const lab=['point 1','point 2','point 3'];
+  [[1,0,0],[0,1,0],[0,0,1]].forEach((e,i)=>{v.line(mul(e,-L*.35),mul(e,L),COL.dim,1.2,al);if(labels)axisLabel(v,mul(e,L*1.08),lab[i],COL.mu,Math.min(1,al*2));});}
+
+/* ---------- 2D plot helper (screen space) ---------- */
+function plot2D(g,box,o){
+  const s=Math.min(box.w/(o.t1-o.t0),box.h/(o.h1-o.h0));
+  const ox=box.x+(box.w-s*(o.t1-o.t0))/2,oy=box.y+(box.h+s*(o.h1-o.h0))/2;
+  const X=t=>ox+(t-o.t0)*s,Y=h=>oy-(h-o.h0)*s;const al=o.al??1;
+  g.save();g.globalAlpha=al;
+  if(o.bg){g.fillStyle='rgba(36,16,24,.92)';g.strokeStyle=COL.line;g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(box.x-6,box.y-6,box.w+12,box.h+12,10):g.rect(box.x-6,box.y-6,box.w+12,box.h+12);g.fill();g.stroke();}
+  g.beginPath();g.rect(X(o.t0),Y(o.h1),s*(o.t1-o.t0),s*(o.h1-o.h0));g.clip();
+  g.strokeStyle=COL.dim;g.lineWidth=1;g.globalAlpha=al*.4;
+  for(let k=Math.ceil(o.t0);k<=o.t1;k++){g.beginPath();g.moveTo(X(k),Y(o.h0));g.lineTo(X(k),Y(o.h1));g.stroke();}
+  for(let k=Math.ceil(o.h0);k<=o.h1;k++){g.beginPath();g.moveTo(X(o.t0),Y(k));g.lineTo(X(o.t1),Y(k));g.stroke();}
+  g.globalAlpha=al*.9;g.strokeStyle=COL.mu;g.lineWidth=1.3;g.beginPath();g.moveTo(X(o.t0),Y(0));g.lineTo(X(o.t1),Y(0));g.moveTo(X(0),Y(o.h0));g.lineTo(X(0),Y(o.h1));g.stroke();
+  g.globalAlpha=al;
+  if(o.ticks){for(let k=Math.ceil(o.t0);k<=o.t1;k++)if(k)stext(g,X(k),Y(0)+11,String(k).replace('-','−'),COL.mu,10.5,'center',al*.9);
+    for(let k=Math.ceil(o.h0);k<=o.h1;k++)if(k)stext(g,X(0)-8,Y(k),String(k).replace('-','−'),COL.mu,10.5,'right',al*.9);
+    stext(g,X(o.t1)-8,Y(0)-10,'t',COL.mu,12,'right',al);}
+  const gap=(L,i)=>o.b[i]-(L.C+L.D*o.t[i]);
+  if(o.squares){const L=o.squares;g.fillStyle=L.col||COL.err;g.strokeStyle=L.col||COL.err;g.lineWidth=1;
+    o.t.forEach((t,i)=>{const e=gap(L,i),y0=L.C+L.D*t;const top=Math.max(y0,o.b[i]);g.globalAlpha=al*(L.al??.22);g.fillRect(X(t),Y(top),Math.abs(e)*s,Math.abs(e)*s);
+      g.globalAlpha=al*.6;g.strokeRect(X(t),Y(top),Math.abs(e)*s,Math.abs(e)*s);});g.globalAlpha=al;}
+  (o.lines||[]).forEach(L=>{g.save();g.globalAlpha=al*(L.al??1);g.strokeStyle=L.col;g.lineWidth=L.w||2.4;if(L.dash)g.setLineDash(L.dash);if(L.glow){g.shadowColor=L.col;g.shadowBlur=L.glow;}
+    g.beginPath();g.moveTo(X(o.t0),Y(L.C+L.D*o.t0));g.lineTo(X(o.t1),Y(L.C+L.D*o.t1));g.stroke();g.restore();});
+  if(o.errs){const L=o.errs;g.save();g.strokeStyle=L.col||COL.err;g.lineWidth=L.w||2.4;if(L.dash)g.setLineDash(L.dash);
+    o.t.forEach((t,i)=>{g.beginPath();g.moveTo(X(t),Y(L.C+L.D*t));g.lineTo(X(t),Y(o.b[i]));g.stroke();});g.restore();
+    if(L.labels)o.t.forEach((t,i)=>{const m=(L.C+L.D*t+o.b[i])/2;stext(g,X(t)-6,Y(m),'e'+'₁₂₃'[i],COL.err,12,'right',al);});}
+  if(o.onLine){const L=o.onLine;o.t.forEach(t=>{g.fillStyle=L.col;g.beginPath();g.arc(X(t),Y(L.C+L.D*t),3.6,0,7);g.fill();});}
+  o.t.forEach((t,i)=>{g.fillStyle=COL.gold;g.shadowColor=COL.gold;g.shadowBlur=(o.hl===i?14:7);g.beginPath();g.arc(X(t),Y(o.b[i]),o.r||(o.hl===i?7.5:5.5),0,7);g.fill();});
+  g.shadowBlur=0;g.restore();
+  if(o.title)stext(g,box.x+4,box.y+8,o.title,COL.mu,11.5,'left',al);
+  return {X,Y,s};
+}
+function inset(v,o){const W=Math.min(v.w*.4,210),H=W*.78,box={x:14,y:v.h-H-18,w:W,h:H};
+  return plot2D(v.ctx,box,Object.assign({t0:-2,t1:3,h0:-.6,h1:3.8,bg:true},o));}
+
+/* ---------- cameras ---------- */
+const CAM={yaw:1.06,pitch:0.5};
+// yaw at which the plane of a1,a2 is seen edge-on (for a given pitch)
+function edgeYaw(pitch,near){const n=basis(A1,A2).n,w=[n[0],n[2],-n[1]],cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const f=y=>-Math.sin(y)*cp*w[0]+sp*w[1]+Math.cos(y)*cp*w[2];let best=near,bv=1e9;
+  for(let y=near-Math.PI;y<=near+Math.PI;y+=0.002){const v=Math.abs(f(y));if(v<bv){bv=v;best=y;}}return best;}
+const EDGE={pitch:0.16};EDGE.yaw=edgeYaw(EDGE.pitch,CAM.yaw+0.6);
+
+/* ---------- draggable b ---------- */
+function makeBDraggable(v){
+  v.hit=(x,y)=>{if(!v.canDragB||!v.bScr)return false;return Math.hypot(x-v.bScr[0],y-v.bScr[1])<30;};
+  v.onDown=(x,y)=>v.hit(x,y);
+  v.onMove=(x,y,dx,dy)=>{const d=v.unproject(dx,dy,B);let nb=add(B,d);const L=len(nb);if(L>4.2)nb=mul(nb,4.2/L);B=nb;markB();};
+}
+function markB(){const moved=len(sub(B,B0))>1e-6;document.querySelectorAll('.resetB').forEach(b=>b.style.display=moved?'block':'none');
+  chapters.forEach(c=>{if(c.v)c.v.dirty=true;});}
+document.querySelectorAll('.resetB').forEach(b=>b.addEventListener('click',()=>{B=[...B0];markB();}));
+function drawB(v,b,al=1,label='b'){v.arrow([0,0,0],b,COL.gold,3.4,12,al);v.text(b,label,COL.gold,12,-12,17,'left',al);v.bScr=v.P(b);}
+
+/* ---------- scene 1: the problem ---------- */
+const PL=(t,h)=>[t-.5,0,h];   // the data graph lives in the plane "point 2 = 0", facing the camera
+function sceneProblem(v,p){
+  const fly=ease(seg(p,2,0,.65)),e4=ease(seg(p,4,0,.7));
+  let yaw=lerp(0,CAM.yaw,fly),pitch=lerp(0,CAM.pitch,fly);yaw=lerp(yaw,EDGE.yaw,e4);pitch=lerp(pitch,EDGE.pitch,e4);
+  v.begin(yaw,pitch);
+  const gAl=1-seg(p,2,0,.35),a3=seg(p,2,.3,.7);
+  // graph axes
+  if(gAl>0.01){v.line(PL(-2.4,0),PL(3.4,0),COL.mu,1.3,.8*gAl);v.line(PL(0,-.3),PL(0,3.7),COL.mu,1.3,.8*gAl);
+    for(let k=-2;k<=3;k++)if(k){v.line(PL(k,-.07),PL(k,.07),COL.mu,1,.8*gAl);v.text(PL(k,0),String(k).replace('-','−'),COL.mu,0,15,12,'center',gAl);}
+    for(let k=1;k<=3;k++){v.line(PL(-.07,k),PL(.07,k),COL.mu,1,.8*gAl);v.text(PL(0,k),String(k),COL.mu,-12,0,12,'right',gAl);}
+    v.text(PL(3.4,0),'t',COL.mu,10,0,13,'left',gAl);v.text(PL(0,3.7),'height',COL.mu,0,-12,12,'center',gAl);}
+  if(a3>0.01)axes3(v,3.9,.45*a3);
+  // trial lines (beat 0)
+  const trAl=(1-seg(p,1,0,.3))*seg(p,0,0,.12);
+  if(trAl>0.01&&p<1.4){const Ls=[[1,0],[-1,2],[5/3,2/3],[1,0]];const u=seg(p,0,.12,.95)*3,k=Math.min(2,Math.floor(u)),f=ease(u-k);
+    const C=lerp(Ls[k][0],Ls[k+1][0],f),D=lerp(Ls[k][1],Ls[k+1][1],f);
+    v.line(PL(-2.3,C-2.3*D),PL(3.3,C+3.3*D),COL.white,2.2,.85*trAl);
+    T0.forEach((t,i)=>{const y=C+D*t;if(Math.abs(y-B0[i])>.03)v.line(PL(t,y),PL(t,B0[i]),COL.err,2.4,trAl,[4,4]);});
+    v.pill('No line goes through all three points',COL.err,seg(p,0,.15,.3)*trAl);}
+  // bars -> axes
+  const barAl=seg(p,1,0,.3);
+  T0.forEach((t,i)=>{const e=[0,0,0];e[i]=1;
+    const s0=vl(PL(t,0),[0,0,0],fly),s1=vl(PL(t,B0[i]),mul(e,B0[i]),fly);
+    if(barAl>0.01){v.line(s0,s1,COL.gold,5,barAl*(1-.35*seg(p,2,.7,1))*(1-seg(p,3,0,.3)),null,8);
+      v.text(vl(s0,s1,.5),'b'+'₁₂₃'[i],COL.gold,i===2&&fly>.5?-14:14,0,14,i===2&&fly>.5?'right':'left',barAl*(1-seg(p,3,0,.3)));}
+    v.dot(PL(t,B0[i]),COL.gold,6,10,1-seg(p,2,0,.25));});
+  // b appears
+  const bAl=seg(p,2,.62,.9);
+  if(bAl>0.01){v.poly([[B0[0],0,0],[B0[0],B0[1],0],B0],COL.gold,1.2,.55*bAl,false,0,[3,4]);drawB(v,B0,bAl,'b = (1, 1, 3)');}
+  // the plane (beat 3)
+  const c1=seg(p,3,0,.2),c2=seg(p,3,.08,.28),pl=seg(p,3,.15,.4);
+  drawPlane(v,A1,A2,pl);
+  if(c1>0.01){v.arrow([0,0,0],A1,COL.cop,3,8,c1);v.text(A1,'a₁',COL.cop,10,10,15,'left',c1);}
+  if(c2>0.01){v.arrow([0,0,0],A2,COL.mau,3,8,c2);v.text(A2,'a₂',COL.mau,-10,-10,15,'right',c2);}
+  const m=seg(p,3,.4,1),insAl=seg(p,3,.38,.5)*(1-seg(p,4,0,.2));
+  if(insAl>0.01){const th=2*Math.PI*m,C=9/7+.8*Math.cos(th),D=4/7+.45*Math.sin(th),Ax=add(mul(A1,C),mul(A2,D));
+    v.dot(Ax,COL.white,6,10,insAl);v.text(Ax,`C = ${fmt(C,1)}, D = ${fmt(D,1)}`,COL.white,0,-16,12.5,'center',insAl);
+    inset(v,{t:T0,b:B0,lines:[{C,D,col:COL.white,w:2}],onLine:{C,D,col:COL.white},al:insAl,title:'this line'});}
+  if(bAl>0.01&&p<3.2)drawB(v,B0,bAl,'b = (1, 1, 3)');
+  if(p>=3.2)drawB(v,B0,1,'b');
+  v.pill('b is not on the plane',COL.gold,seg(p,4,.55,.8));
+  v.canDragB=false;v.hintText();
+}
+
+/* ---------- shared 3D backdrop: plane, columns, b, p, e ---------- */
+function backdrop(v,o={}){
+  axes3(v,3.9,.35);drawPlane(v,A1,A2,o.plane??1);
+  v.arrow([0,0,0],A1,COL.cop,2.6,6,o.cols??.6);v.text(A1,'a₁',COL.cop,10,10,14,'left',o.cols??.6);
+  v.arrow([0,0,0],A2,COL.mau,2.6,6,o.cols??.6);v.text(A2,'a₂',COL.mau,-10,-10,14,'right',o.cols??.6);
+}
+function drawPE(v,S,al=1,o={}){const {n,u1}=basis(A1,A2);
+  v.arrow([0,0,0],S.p,COL.rose,3.2,10,al);v.text(S.p,'p',COL.rose,-12,10,16,'right',al);
+  if(len(S.e)>.05){v.arrow(S.p,add(S.p,S.e),COL.err,3,12,al*(o.eAl??1));v.text(vl(S.p,B,.5),'e',COL.err,12,0,16,'left',al*(o.eAl??1));
+    const d=len(S.p)>.3?mul(S.p,-1):u1;rightAt(v,S.p,S.e,d,.32,COL.ink,.8*al*(o.eAl??1));}
+}
+
+/* ---------- scene 2: the shadow ---------- */
+function sceneShadow(v,p){
+  v.begin(CAM.yaw,CAM.pitch);backdrop(v,{cols:.45});
+  const S=solve(A1,A2,B),{u1,u2,n}=basis(A1,A2);
+  const drop=ease(seg(p,0,.12,.55)),pe=seg(p,0,.5,.75);
+  if(drop>0&&pe<1)v.line(B,vl(B,S.p,drop),COL.gold,1.6,.7,[3,4]);
+  if(pe>0)drawPE(v,S,pe);
+  drawB(v,B);
+  if(p>=1&&p<2){const s=seg(p,1,.05,.95),r=1.7*Math.sin(Math.PI*s),th=2*Math.PI*1.25*s+0.6;
+    const c=add(S.p,add(mul(u1,r*Math.cos(th)),mul(u2,r*Math.sin(th)))),al=Math.min(1,Math.sin(Math.PI*s)*6);
+    if(r>.05){v.line(B,c,COL.white,2,al,[6,5]);v.line(S.p,c,COL.rose,1.6,.8*al,[3,4]);rightAt(v,S.p,S.e,sub(c,S.p),.28,COL.ink,.8*al);}
+    v.dot(c,COL.white,6,8,al);
+    const dist=len(sub(B,c)),el=len(S.e);
+    panel(v,[[['distance from b to the dot: ',COL.white],[fmt(dist),COL.white]],[['shortest, straight down: |',COL.mu],['e',COL.err],['| = ',COL.mu],[fmt(el),COL.err]]]);
+    // meter
+    const g=v.ctx,x0=20,y0=78,W=Math.min(200,v.w*.45),sc=W/4;g.save();g.fillStyle=COL.line;g.fillRect(x0,y0,W,6);g.fillStyle=COL.white;g.fillRect(x0,y0,Math.min(W,dist*sc),6);
+    g.fillStyle=COL.err;g.fillRect(x0+el*sc-1.5,y0-5,3,16);g.restore();
+  }
+  if(p>=2){const al=seg(p,2,0,.25);v.canDragB=true;
+    panel(v,[[['p = ',COL.rose],[vfmt(S.p),COL.rose]],[['e = ',COL.err],[vfmt(S.e),COL.err]],[['|e|² = e₁² + e₂² + e₃² = ',COL.mu],[fmt(dot(S.e,S.e)),COL.err]]],al);
+    inset(v,{t:T0,b:B,lines:[{C:S.C,D:S.D,col:COL.rose,glow:8}],errs:{C:S.C,D:S.D},onLine:{C:S.C,D:S.D,col:COL.rose},al,title:'as data'});
+    v.hintText('drag b’s tip · drag space to turn');
+  }else{v.canDragB=false;v.hintText();}
+}
+
+/* ---------- scene 3: right angles with each column ---------- */
+function scenePerp(v,p){
+  v.begin(CAM.yaw,CAM.pitch);backdrop(v,{cols:.9});
+  const S=solve(A1,A2,B),{u1,u2}=basis(A1,A2);
+  drawPE(v,S,1);drawB(v,B);
+  // copies of the columns slide to p
+  const sl=ease(seg(p,0,.1,.6)),ra=seg(p,0,.55,.8);
+  [[A1,COL.cop,'a₁'],[A2,COL.mau,'a₂']].forEach(([a,c,l])=>{const st=mul(S.p,sl),k=1.3/len(a),en=add(st,mul(a,lerp(1,k,sl)));
+    if(sl>0.01){v.arrow(st,en,c,2.6,8,.95);v.text(en,l,c,0,-12,13,'center',.9*sl);}
+    rightAt(v,S.p,S.e,a,.3,c,ra);});
+  const da1=dot(A1,S.e),da2=dot(A2,S.e);
+  if(p>=1&&p<2){v.canDragB=true;
+    panel(v,[[['a₁',COL.cop],[' · ',COL.ink],['e',COL.err],[' = 1·e₁ + 1·e₂ + 1·e₃ = ',COL.mu],[fmt(da1),COL.ink]],
+      [['a₂',COL.mau],[' · ',COL.ink],['e',COL.err],[' = −1·e₁ + 1·e₂ + 2·e₃ = ',COL.mu],[fmt(da2),COL.ink]]],seg(p,1,0,.2));
+    v.hintText('drag b’s tip · drag space to turn');return;}
+  if(p>=2&&p<3){v.canDragB=false;const s=seg(p,2,.05,.95),r=1.5*Math.sin(Math.PI*s),th=2*Math.PI*s+1;
+    const c=add(S.p,add(mul(u1,r*Math.cos(th)),mul(u2,r*Math.sin(th)))),ew=sub(B,c);
+    if(r>.03){v.dot(c,COL.white,6,8);v.arrow(c,B,COL.err,2.4,0,.9,[6,4]);}
+    const w1=dot(A1,ew),w2=dot(A2,ew),bad=x=>Math.abs(x)>.005?COL.err:COL.ink;
+    panel(v,[[['a₁',COL.cop],[' · (dashed gap) = ',COL.mu],[fmt(w1),bad(w1)]],[['a₂',COL.mau],[' · (dashed gap) = ',COL.mu],[fmt(w2),bad(w2)]]]);
+    v.hintText();return;}
+  if(p>=3){v.canDragB=true;const al=seg(p,3,0,.25),e=S.e;
+    panel(v,[[['e₁ + e₂ + e₃ = ',COL.err],[fmt(e[0]+e[1]+e[2]),COL.ink],['   (a₁ · e)',COL.cop]],
+      [['−e₁ + e₂ + 2e₃ = ',COL.err],[fmt(-e[0]+e[1]+2*e[2]),COL.ink],['   (a₂ · e)',COL.mau]]],al);
+    inset(v,{t:T0,b:B,lines:[{C:S.C,D:S.D,col:COL.rose,glow:8}],errs:{C:S.C,D:S.D,labels:true},al,title:'gaps cancel'});
+    v.hintText('drag b’s tip · drag space to turn');return;}
+  v.canDragB=false;v.hintText();
+}
+
+/* ---------- scene 4: the transpose stage ---------- */
+function makeStage(el){
+  const box=el.querySelector('.sbox'),toks=[];
+  // keyframes: [x, y, opacity] for K0 (two dot products), K1 (laid down), K2 (stacked), K3 (named)
+  const T=(html,cls,k)=>{const d=document.createElement('div');d.className='tk '+(cls||'');d.innerHTML=html;box.appendChild(d);toks.push({d,k});};
+  const Br=(k)=>{const d=document.createElement('div');d.className='tb';box.appendChild(d);toks.push({d,k,br:true});};
+  const rows=[[A1,'var(--cop)','a₁',0],[A2,'var(--mau)','a₂',1]];
+  rows.forEach(([a,col,lab,r])=>{
+    const dy=r*150,ys=[38,70,102].map(y=>y+dy),rowY=70+dy,stackY=[134,166][r];
+    a.forEach((x,i)=>T(`<span style="color:${col}">${String(x).replace('-','−')}</span>`,'',[[70,ys[i],1],[50+34*i,rowY,1],[50+34*i,stackY,1],[50+34*i,stackY,1]]));
+    Br([[48,ys[0]-18,44,100,1],[30,rowY-18,108,36,1],[30,116,108,68,r?0:1],[30,116,108,68,r?0:1]]);
+    T(`<span style="color:${col}">${lab}</span>`,'lab',[[24,rowY,1],[12,rowY,1],[12,stackY,1],[12,stackY,.0]]);
+    T('·','',[[106,rowY,1],[106,rowY,0],[106,stackY,0],[106,stackY,0]]);
+    ['e₁','e₂','e₃'].forEach((s,i)=>T(`<span style="color:var(--err)">${s}</span>`,'',[[148,ys[i],1],[170,ys[i],1],[170,118+32*i,r?0:1],[170,118+32*i,r?0:1]]));
+    Br([[124,ys[0]-18,48,100,1],[146,ys[0]-18,48,100,1],[146,100,48,100,r?0:1],[146,100,48,100,r?0:1]]);
+    T('=','',[[196,rowY,1],[218,rowY,1],[218,150,r?0:1],[218,150,r?0:1]]);
+    T('0','',[[226,rowY,1],[248,rowY,1],[262,stackY,1],[262,stackY,1]]);
+  });
+  Br([[244,116,36,68,0],[244,116,36,68,0],[244,116,36,68,1],[244,116,36,68,1]]);
+  T('A<sup>T</sup>','lab',[[84,70,0],[84,70,0],[84,70,0],[84,84,1]]);
+  T('<span style="color:var(--err)">e</span>','lab',[[170,70,0],[170,70,0],[170,70,0],[170,74,1]]);
+  T('rows of Aᵀ = columns of A','small',[[200,236,0],[200,236,0],[200,236,0],[200,236,1]]);
+  T('one row · e  =  one dot product','small',[[200,286,0],[200,286,0],[200,286,0],[200,262,1]]);
+  T('row · column: multiply across, add','small',[[200,150,0],[200,150,1],[200,236,0],[200,236,0]]);
+  const st={dirty:true,draw(p){
+    const r=el.getBoundingClientRect(),k=Math.min(r.width/440,r.height/310);box.style.transform=`translate(-50%,-50%) scale(${k})`;
+    const i=Math.min(3,Math.floor(p)),f=i===0?0:ease(seg(p,i,0,.55)),A=Math.max(0,i-1),Bk=i;const t=i===0?0:f;
+    toks.forEach(o=>{const a=o.k[i===0?0:A],b=o.k[Bk];
+      if(o.br){const v=a.map((x,j)=>lerp(x,b[j],t));o.d.style.left=v[0]+'px';o.d.style.top=v[1]+'px';o.d.style.width=v[2]+'px';o.d.style.height=v[3]+'px';o.d.style.opacity=v[4];}
+      else{const v=a.map((x,j)=>lerp(x,b[j],t));o.d.style.left=v[0]+'px';o.d.style.top=v[1]+'px';o.d.style.opacity=v[2];}});
+  }};
+  new ResizeObserver(()=>st.dirty=true).observe(el);
+  return st;
+}
+
+/* ---------- scene 7: QR ---------- */
+const CAMQ={yaw:0.42,pitch:0.69};
+function sceneQR(v,p){
+  v.begin(CAMQ.yaw,CAMQ.pitch);axes3(v,3.9,.3);drawPlane(v,A1,A2,1,3.6,.6);
+  const S=solve(A1,A2,B),u1=norm(A1),w2=sub(A2,mul(A1,dot(A1,A2)/dot(A1,A1))),q2=norm(w2);
+  const qOn=p>=2?1:ease(seg(p,1,.7,.95)),aAl=(1-.65*qOn)*(p>=2?.5:1);
+  v.arrow([0,0,0],A1,COL.cop,2.8,6,aAl);v.text(A1,'a₁',COL.cop,10,10,14,'left',aAl);
+  v.canDragB=(p<1||p>=2);
+  if(p<1){
+    v.arrow([0,0,0],A2,COL.mau,2.8,6,1);v.text(A2,'a₂',COL.mau,-10,-10,14,'right',1);
+    const w=seg(p,0,.15,.5),f=dot(A1,B)/dot(A1,A1);
+    const Ca=mul(A1,S.C);v.line([0,0,0],vl([0,0,0],Ca,w),COL.cop,4,.9,null,8);
+    if(w>=1)v.line(Ca,vl(Ca,S.p,seg(p,0,.5,.7)),COL.mau,4,.9,null,8);
+    drawPE(v,S,1,{eAl:.35});drawB(v,B);
+    const sh=seg(p,0,.65,.85);if(sh>0){const F=mul(A1,f);v.line(B,F,COL.white,1.4,.8*sh,[4,4]);v.dot(F,COL.white,5,0,sh);v.text(F,'shadow on a₁ line',COL.white,10,12,12,'left',sh);
+      rightAt(v,F,sub(B,F),A1,.25,COL.white,.7*sh);}
+    panel(v,[[['C = ',COL.cop],[fmt(S.C),COL.cop],['   D = ',COL.mau],[fmt(S.D),COL.mau]],[['shadow of b on a₁, in a₁ steps: ',COL.white],[fmt(f),COL.white]]],seg(p,0,.6,.8));
+    v.hintText('drag b’s tip · drag space to turn');return;}
+  if(p<2){
+    const s1=ease(seg(p,1,.05,.35)),s2=ease(seg(p,1,.35,.65));
+    const sh=mul(A1,dot(A1,A2)/dot(A1,A1));
+    if(s1>0){v.line(A2,vl(A2,sh,s1),COL.mau,1.4,.8,[4,4]);v.dot(sh,COL.mau,4,0,s1);rightAt(v,sh,sub(A2,sh),A1,.22,COL.mau,.7*s1*(1-s2));}
+    const tip2=vl(A2,w2,s2);
+    const a2now=vl(tip2,q2,qOn),a1now=vl(A1,u1,qOn);
+    v.arrow([0,0,0],A2,COL.mau,2.2,0,.35*(s2>0?1:0));
+    v.arrow([0,0,0],a2now,qOn>.5?COL.q2:COL.mau,3,10,1);v.text(a2now,qOn>.5?'q₂':(s2>.5?'a₂ − its shadow':'a₂'),qOn>.5?COL.q2:COL.mau,-10,-12,14,'right',1);
+    if(qOn>0){v.arrow([0,0,0],a1now,COL.q1,3.2,10,qOn);v.text(a1now,'q₁',COL.q1,10,12,14,'left',qOn);}
+    if(s2>.9)rightAt(v,[0,0,0],tip2,A1,.35,COL.ink,.8);
+    drawPE(v,S,.5,{eAl:.3});drawB(v,B,.6);
+    v.hintText();return;}
+  // p >= 2: two separate shadows
+  const q1=u1,f1=dot(q1,B),f2=dot(q2,B),F1=mul(q1,f1),F2=mul(q2,f2);
+  [[q1,COL.q1],[q2,COL.q2]].forEach(([q,c])=>{const r=clipLine([0,0,0],q,3.6);v.line(mul(q,r[0]),mul(q,r[1]),c,1,.45,[2,5]);});
+  v.arrow([0,0,0],q1,COL.q1,3.2,10);v.text(q1,'q₁',COL.q1,-4,14,14,'right');v.arrow([0,0,0],q2,COL.q2,3.2,10);v.text(q2,'q₂',COL.q2,-10,-10,14,'right');
+  rightAt(v,[0,0,0],q1,q2,.3,COL.ink,.8);
+  const d1=seg(p,2,.05,.35),d2=seg(p,2,.25,.55),sum=seg(p,2,.55,.85);
+  if(d1>0){v.line(B,vl(B,F1,ease(d1)),COL.gold,1.4,.8,[4,4]);if(d1>=1){v.line([0,0,0],F1,COL.q1,5,.95,null,10);v.text(F1,'(q₁ · b) q₁',COL.q1,0,16,12.5,'center');rightAt(v,F1,sub(B,F1),q1,.25,COL.q1,.7);}}
+  if(d2>0){v.line(B,vl(B,F2,ease(d2)),COL.gold,1.4,.8,[4,4]);if(d2>=1){v.line([0,0,0],F2,COL.q2,5,.95,null,10);v.text(F2,'(q₂ · b) q₂',COL.q2,-8,-12,12.5,'right');rightAt(v,F2,sub(B,F2),q2,.25,COL.q2,.7);}}
+  if(sum>0){v.line(F1,vl(F1,S.p,sum),COL.q2,1.6,.8,[5,4]);v.line(F2,vl(F2,S.p,sum),COL.q1,1.6,.8,[5,4]);}
+  drawPE(v,S,Math.max(.35,sum),{eAl:.4});drawB(v,B);
+  if(p<3)panel(v,[[['q₁ · b = ',COL.q1],[fmt(f1),COL.q1]],[['q₂ · b = ',COL.q2],[fmt(f2),COL.q2]],[['two shadows add up to ',COL.mu],['p',COL.rose]]],seg(p,2,.3,.5));
+  else panel(v,[[['q₁ · q₁ = 1   q₂ · q₂ = 1',COL.ink]],[['q₁ · q₂ = 0',COL.ink]],[['so  QᵀQ = I  and  x̂ = Qᵀb',COL.gold]]],seg(p,3,0,.25));
+  v.hintText('drag b’s tip · drag space to turn');
+}
+
+/* ---------- scene 8: left nullspace ---------- */
+function sceneLNS(v,p){
+  v.begin(CAM.yaw,CAM.pitch);backdrop(v,{cols:.45});
+  const {n,u1,u2}=basis(A1,A2);
+  v.line(mul(n,-3.4),mul(n,3.4),COL.err,1.6,.75,[7,5],6);axisLabel(v,mul(n,2.6),'left nullspace',COL.err,1);
+  rightAt(v,[0,0,0],n,u1,.3,COL.ink,.6);
+  let b=B;v.canDragB=p<1;
+  if(p>=1){const s=seg(p,1,.02,.98);b=add(B,add(mul(u1,.8*Math.sin(2*Math.PI*s)),add(mul(u2,.6*Math.sin(4*Math.PI*s)),mul(n,.9*Math.sin(2*Math.PI*s+1)))));}
+  const S=solve(A1,A2,b);
+  v.arrow([0,0,0],S.p,COL.rose,3.2,10);v.text(S.p,'p',COL.rose,-12,10,16,'right');
+  v.arrow(S.p,b,COL.err,3,12);rightAt(v,S.p,S.e,len(S.p)>.3?mul(S.p,-1):u1,.3,COL.ink,.7);
+  const sl=p<1?ease(seg(p,0,.15,.6)):1;
+  if(sl>0){const st=mul(S.p,1-sl);v.arrow(st,add(st,S.e),COL.err,3.4,14,.95);v.text(add(st,S.e),'e',COL.err,12,0,16,'left',sl);}
+  v.arrow([0,0,0],b,COL.gold,3.4,12);v.text(b,'b',COL.gold,12,-12,17,'left');v.bScr=v.P(b);
+  if(p>=1)panel(v,[[['b',COL.gold],[' = ',COL.ink],['p',COL.rose],[' + ',COL.ink],['e',COL.err]],[['e moved to the origin: always on the red line',COL.mu]]],seg(p,1,0,.2));
+  v.hintText(p<1?'drag b’s tip · drag space to turn':undefined);
+}
+
+/* ---------- chapters: scroll drives the scenes ---------- */
+const TG=[.4,.4,1.3];
+const SCENES={problem:[sceneProblem,{ext:3.4,target:TG}],shadow:[sceneShadow,{ext:2.9,target:TG}],perp:[scenePerp,{ext:2.9,target:TG}],
+  qr:[sceneQR,{ext:3.1,target:TG}],lns:[sceneLNS,{ext:3.2,target:[.3,.3,1]}]};
+const chapters=[...document.querySelectorAll('.chapter')].map(el=>{
+  const key=el.dataset.scene;let v,fn;
+  if(key==='stage'){v=makeStage(el.querySelector('.stage'));fn=(s,p)=>s.draw(p);}
+  else{const [f,o]=SCENES[key];v=new View(el.querySelector('canvas'),o);fn=f;if(key!=='problem')makeBDraggable(v);}
+  const ch={el,beats:[...el.querySelectorAll('.beat')],v,fn,p:0,target:0,vis:false,last:-1};
+  new IntersectionObserver(es=>{ch.vis=es[0].isIntersecting;},{rootMargin:'100px'}).observe(el);
+  return ch;});
+function measure(ch){
+  const vh=window.innerHeight,anchor=vh*(innerWidth<=820?0.8:0.6);const b=ch.beats,N=b.length;
+  const tops=b.map(x=>x.getBoundingClientRect().top);
+  let p=0;
+  if(anchor<tops[0])p=0;
+  else{let i=N-1;for(let k=0;k<N-1;k++){if(anchor<tops[k+1]){i=k;break;}}
+    const h=i<N-1?tops[i+1]-tops[i]:b[i].getBoundingClientRect().height;p=i+clamp((anchor-tops[i])/h);}
+  ch.target=clamp(p,0,N-0.001);
+  const on=Math.min(N-1,Math.floor(ch.target));b.forEach((x,k)=>x.classList.toggle('on',k===on));
+}
+let lastT=performance.now();
+const playgrounds=[];
+function loop(now){
+  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  for(const ch of chapters){if(!ch.vis)continue;measure(ch);
+    const d=ch.target-ch.p;ch.p+=Math.abs(d)<.0005?d:d*Math.min(1,dt*7);
+    if(ch.p!==ch.last||ch.v.dirty){ch.fn(ch.v,ch.p);ch.last=ch.p;ch.v.dirty=false;}}
+  for(const pl of playgrounds)if(pl.vis&&pl.dirty()){pl.draw();}
+  requestAnimationFrame(loop);
+}
+
+/* ---------- section 5: tap the entries of AᵀA ---------- */
+(function(){
+  const out=document.getElementById('ataRead');
+  const info={
+    '11':'<span class="cc">a₁</span> · <span class="cc">a₁</span> = 1·1 + 1·1 + 1·1 = <b>3</b> (row 1, column 1)',
+    '12':'<span class="cc">a₁</span> · <span class="cm">a₂</span> = 1·(−1) + 1·1 + 1·2 = <b>2</b> (row 1, column 2)',
+    '21':'<span class="cm">a₂</span> · <span class="cc">a₁</span> = <b>2</b>. Same as row 1, column 2: AᵀA is always symmetric.',
+    '22':'<span class="cm">a₂</span> · <span class="cm">a₂</span> = (−1)² + 1² + 2² = <b>6</b>',
+    '1b':'<span class="cc">a₁</span> · <span class="cg">b</span> = 1·1 + 1·1 + 1·3 = <b>5</b>',
+    '2b':'<span class="cm">a₂</span> · <span class="cg">b</span> = (−1)·1 + 1·1 + 2·3 = <b>6</b>'};
+  const all=document.querySelectorAll('#ata .tap, #atb .tap');
+  const pick=el=>{all.forEach(x=>x.classList.toggle('sel',x===el));out.innerHTML=info[el.dataset.i];};
+  all.forEach(el=>{el.addEventListener('click',()=>pick(el));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(el);}});});
+})();
+
+/* ---------- section 6: two linked views ---------- */
+(function(){
+  const cvL=document.getElementById('pgL'),cvR=document.getElementById('pgR');
+  const g=cvL.getContext('2d');let W=0,H=0,dpr=1,dirtyL=true;
+  const T=[...T0],Bh=[...B0];let drag=-1,hl=-1,map=null;
+  const sqT=document.getElementById('sqT'),userT=document.getElementById('userT'),sC=document.getElementById('sC'),sD=document.getElementById('sD');
+  const read=document.getElementById('pgRead'),ub=document.getElementById('userBox');
+  const O={t0:-3,t1:4,h0:-1,h1:5};
+  const rs=()=>{const r=cvL.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);cvL.width=Math.round(W*dpr);cvL.height=Math.round(H*dpr);dirtyL=true;};
+  new ResizeObserver(rs).observe(cvL);rs();
+  const v=new View(cvR,{ext:3.8,target:[.3,.3,1.2]});
+  const box=()=>({x:8,y:8,w:W-16,h:H-16});
+  const toData=(x,y)=>{const b=box(),s=Math.min(b.w/(O.t1-O.t0),b.h/(O.h1-O.h0)),ox=b.x+(b.w-s*(O.t1-O.t0))/2,oy=b.y+(b.h+s*(O.h1-O.h0))/2;return [O.t0+(x-ox)/s,O.h0+(oy-y)/s];};
+  const near=(x,y)=>{if(!map)return -1;let best=-1,bd=26;T.forEach((t,i)=>{const d=Math.hypot(map.X(t)-x,map.Y(Bh[i])-y);if(d<bd){bd=d;best=i;}});return best;};
+  const pos=e=>{const r=cvL.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+  cvL.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const r=cvL.getBoundingClientRect(),t=e.touches[0];if(near(t.clientX-r.left,t.clientY-r.top)>=0)e.preventDefault();},{passive:false});
+  cvL.addEventListener('pointerdown',e=>{const [x,y]=pos(e);drag=near(x,y);if(drag<0)return;hl=drag;try{cvL.setPointerCapture(e.pointerId);}catch(_){}dirtyL=v.dirty=true;});
+  cvL.addEventListener('pointermove',e=>{const [x,y]=pos(e);
+    if(drag<0){const h=near(x,y);cvL.style.cursor=h>=0?'grab':'default';if(h!==hl){hl=h;dirtyL=v.dirty=true;}return;}
+    let [t,h]=toData(x,y);t=clamp(t,O.t0+.2,O.t1-.2);h=clamp(h,O.h0+.2,O.h1-.2);T[drag]=Math.round(t*10)/10;Bh[drag]=Math.round(h*10)/10;dirtyL=v.dirty=true;});
+  const up=()=>{drag=-1;dirtyL=v.dirty=true;};cvL.addEventListener('pointerup',up);cvL.addEventListener('pointercancel',up);
+  cvL.addEventListener('pointerleave',()=>{if(drag<0&&hl>=0){hl=-1;dirtyL=v.dirty=true;}});
+  [sqT,userT,sC,sD].forEach(el=>el.addEventListener('input',()=>{ub.style.display=userT.checked?'block':'none';dirtyL=v.dirty=true;}));
+  document.getElementById('pgReset').addEventListener('click',()=>{T.splice(0,3,...T0);Bh.splice(0,3,...B0);dirtyL=v.dirty=true;});
+  const mt=(rows,cls)=>`<span class="mat m${rows[0].length}">${rows.flat().map((x,i)=>`<span class="${cls?cls[i%rows[0].length]:''}">${x}</span>`).join('')}</span>`;
+  function state(){const a2=[...T],S=solve(A1,a2,Bh);const user=userT.checked?{C:+sC.value,D:+sD.value}:null;return {a2,S,user};}
+  function drawL(){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+    const {S,user}=state();const o=Object.assign({t:T,b:Bh,hl,r:7,ticks:true},O);
+    if(S){const best={C:S.C,D:S.D,col:COL.rose,glow:10,w:2.6};
+      if(user){o.lines=[Object.assign({},best,{al:.4,dash:[6,5],glow:0}),{C:user.C,D:user.D,col:COL.white,w:2.4}];o.errs={C:user.C,D:user.D};if(sqT.checked)o.squares={C:user.C,D:user.D};}
+      else{o.lines=[best];o.errs={C:S.C,D:S.D};if(sqT.checked)o.squares={C:S.C,D:S.D};}}
+    map=plot2D(g,box(),o);
+    T.forEach((t,i)=>stext(g,map.X(t)+10,map.Y(Bh[i])-12,'point '+(i+1),COL.gold,11.5,'left',.9));
+    if(!S)stext(g,W/2,24,'Two times are equal: no single best line',COL.err,13,'center');
+  }
+  function drawR(){const {a2,S,user}=state();v.begin(CAM.yaw,CAM.pitch);
+    [[1,0,0],[0,1,0],[0,0,1]].forEach((e,i)=>{const on=i===hl;v.line(mul(e,-1.4),mul(e,4.2),on?COL.gold:COL.dim,on?2.4:1.2,on?.9:.4,null,on?8:0);
+      v.text(mul(e,4.5),'point '+(i+1),on?COL.gold:COL.mu,0,0,11.5,'center',on?1:.8);});
+    const bb=[...Bh];
+    if(S){drawPlane(v,A1,a2,1,4,.8);
+      v.arrow([0,0,0],A1,COL.cop,2.4,6,.7);v.text(A1,'a₁',COL.cop,10,10,13,'left',.7);
+      const a2s=len(a2)>4?mul(a2,4/len(a2)):a2;v.arrow([0,0,0],a2s,COL.mau,2.4,6,.7);v.text(a2s,'a₂',COL.mau,-10,-10,13,'right',.7);
+      if(user){const u=add(mul(A1,user.C),mul(a2,user.D));v.dot(u,COL.white,6,8);v.line(bb,u,COL.err,2,.9,[6,4]);v.text(u,'your line',COL.white,0,16,12);}
+      v.arrow([0,0,0],S.p,COL.rose,3,10);v.text(S.p,'p',COL.rose,-12,10,15,'right');
+      if(len(S.e)>.05){v.arrow(S.p,bb,COL.err,3,12,user?.5:1);rightAt(v,S.p,S.e,len(S.p)>.3?mul(S.p,-1):A1,.3,COL.ink,.7);}}
+    if(hl>=0){const c=[0,0,0];c[hl]=bb[hl];v.line(bb,sub(bb,c),COL.gold,1.2,.6,[3,4]);}
+    v.arrow([0,0,0],bb,COL.gold,3.2,12);v.text(bb,'b',COL.gold,12,-12,16,'left');
+    v.hintText();
+    // readout
+    if(!S){read.innerHTML='<span class="ce">Two of the times are equal.</span> Then the columns stop making a plane, AᵀA has no inverse, and there is no single best line. Drag a point sideways.';return;}
+    const e=S.e,E2=dot(e,e),f=x=>fmt(x,2);
+    let h=`<div class="eq"><div class="math">${mt([[1,f(T[0])],[1,f(T[1])],[1,f(T[2])]],['cc','cm'])}${mt([[f(S.C)],[f(S.D)]])} = <span class="cr">${mt([[f(S.p[0])],[f(S.p[1])],[f(S.p[2])]])}</span> &nbsp;≈&nbsp; <span class="cg">${mt([[f(Bh[0])],[f(Bh[1])],[f(Bh[2])]])}</span></div></div>`;
+    h+=`<div>Best line: height = <b>${f(S.C)}</b> + <b>${f(S.D)}</b> t. &nbsp;<span class="cc">a₁</span> · <span class="ce">e</span> = ${f(dot(A1,e))}, &nbsp;<span class="cm">a₂</span> · <span class="ce">e</span> = ${f(dot(a2,e))}</div>`;
+    h+=`<div>Red squares (best line): e₁² + e₂² + e₃² = <span class="ce">${f(E2)}</span> = |e|²</div>`;
+    if(user){const ue=Bh.map((b,i)=>b-(user.C+user.D*T[i])),U2=ue.reduce((s,x)=>s+x*x,0);
+      document.getElementById('sCv').textContent=f(user.C);document.getElementById('sDv').textContent=f(user.D);
+      h+=`<div>Your line: squares add up to <b>${f(U2)}</b>${U2-E2<.005?' — that is the best line!':` (best possible: ${f(E2)})`}. In 3D, that is the squared length of the dashed red line.</div>`;}
+    read.innerHTML=h;
+  }
+  const pl={vis:false,dirty:()=>dirtyL||v.dirty,draw:()=>{if(dirtyL){drawL();dirtyL=false;}if(v.dirty){drawR();v.dirty=false;}}};
+  new IntersectionObserver(es=>{pl.vis=es.some(e=>e.isIntersecting);if(pl.vis){dirtyL=v.dirty=true;}}).observe(cvL.parentElement.parentElement);
+  playgrounds.push(pl);
+  // the readout and the 3D view are always drawn by drawR
+})();
+
+/* ---------- section 9: quiz ---------- */
+(function(){
+  const Q=[
+    {q:'All three points sit exactly on one line. What is e?',o:['e = 0','e is perpendicular to the line','e = b'],a:0,
+     w:'Then b is already on the plane. Its shadow is itself, p = b, and nothing is left over: e = 0. The line goes through every point.'},
+    {q:'On the graph, the gaps are measured straight up and down, not perpendicular to the line. Why?',o:['Vertical is easier to draw','The vertical gaps are exactly the entries e₁, e₂, e₃ of e','Perpendicular gaps would always be bigger'],a:1,
+     w:'Each gap is (measured height) − (line height) at the same time t. That is one entry of e = b − p. The right angle lives in 3D, between e and the plane. It is not a right angle on the graph.'},
+    {q:'You add a 4th measurement. Where does b live now, and what is the column space?',o:['b is in 3D, the column space is 3D','b is in 4D, the column space is still a plane (2D)','b is in 4D, the column space is 4D'],a:1,
+     w:'One axis per measurement, so b has 4 numbers. But A still has only 2 columns (for C and D), so their combinations still form a plane. Projection works the same way.'},
+    {q:'For the best line, what is e₁ + e₂ + e₃?',o:['It depends on the data','Always 0','Always positive'],a:1,
+     w:'The first column is a₁ = (1, 1, 1), and a₁ · e = 0. That dot product is e₁ + e₂ + e₃. The gaps above and below the line cancel.'},
+    {q:'The times are −1, 0, 1. Why is this case easy?',o:['The columns (1, 1, 1) and (−1, 0, 1) are perpendicular, so C and D come from separate shadows','Because 0 is one of the times','It isn\'t easier'],a:0,
+     w:'The times add up to 0, so a₁ · a₂ = 0. AᵀA has 0s off the diagonal, and each unknown is its own shadow: C = average of the heights, D = a₂ · b / a₂ · a₂.'},
+    {q:'All three measurements are taken at the same time t = 1. What goes wrong?',o:['Nothing','The two columns point the same way, so they make a line, not a plane. AᵀA has no inverse.','e becomes 0'],a:1,
+     w:'Then a₂ = (1, 1, 1) = a₁. The "plane" collapses to a line. The best heights still exist (the shadow on that line), but many (C, D) give them, so there is no single best line.'},
+    {q:'Take p and project it onto the plane again. What do you get?',o:['p again','A smaller vector','0'],a:0,
+     w:'p is already on the plane, so its shadow is itself. That is why a projection matrix P satisfies P P = P.'},
+    {q:'In this picture, what is the left nullspace of A?',o:['The plane','The line through the origin perpendicular to the plane','Only the zero vector'],a:1,
+     w:'It holds all vectors y with Aᵀy = 0: perpendicular to both columns. In 3D, with a 2D column space, that is a line. Every error e lives on it.'}];
+  const box=document.getElementById('quiz');
+  Q.forEach((it,k)=>{const d=document.createElement('div');d.className='card q';
+    d.innerHTML=`<b>${k+1}. ${it.q}</b><div class="opts">${it.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div><div class="why"></div>`;
+    d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.i;d.querySelectorAll('button').forEach(x=>x.classList.remove('right','wrong'));
+      b.classList.add(i===it.a?'right':'wrong');d.querySelector(`button[data-i="${it.a}"]`).classList.add('right');
+      d.querySelector('.why').innerHTML=(i===it.a?'<b class="cg">Yes.</b> ':'<b class="ce">Not quite.</b> ')+it.w;d.classList.add('done');}));
+    box.appendChild(d);});
+})();
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
